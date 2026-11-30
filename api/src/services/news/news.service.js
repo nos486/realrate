@@ -11,8 +11,11 @@
  *      A channel marked `translate` (English) gives `source: "world"` posts too.
  *   2. keywords drop what is clearly not market news (political or security words alone are not
  *      enough: an economic word is needed too), and a vulgar word drops a post (no model tokens
- *      spent on either)
- *   3. a post that repeats news already published (another channel's repost) is dropped
+ *      spent on either); so does what the desk always rejects by its form — a recap, an ad, a bare
+ *      price list, one company's news, a quote without enough market words, and an international
+ *      article with no strong market word and nothing about Iran (domain/news.js)
+ *   3. a post that repeats news already published, or news the model rejected lately (another
+ *      channel's repost), is dropped
  *   4. the rest go to Workers AI in batches: one short prompt for several posts decides what is
  *      published and writes its headline and summary (in Persian: an English article is
  *      translated; its own text and link are kept with it). Nothing is published without the model:
@@ -50,7 +53,7 @@ import {
   tehranDayStart,
 } from "../../domain/news.js";
 import { parseNewsFeed, normalizeFeed } from "../../domain/newsFeeds.js";
-import { dbInsertNews, dbInsertNewsAiLog, dbRecentNewsTexts } from "../../repositories/news.repository.js";
+import { dbInsertNews, dbInsertNewsAiLog, dbRecentNewsTexts, dbRecentRejectedTexts } from "../../repositories/news.repository.js";
 import { getStateStore } from "../../repositories/stateStore.repository.js";
 import { USER_AGENT } from "../market/sources/parsingUtils.js";
 import { resolveNewsModel } from "./newsModel.js";
@@ -401,11 +404,16 @@ async function pollChannels(env, store, now, fetchPage, fetchFeed, force = false
     else screened.push({ ...post, seenAt: now });
   }
 
-  // 3. Repeats of published news (and of each other); recent news is read only when there is a
-  // post to compare with it — most runs have none
-  const recent = screened.length
-    ? (await dbRecentNewsTexts(env, now - NEWS_LIMITS.duplicateWindowHours * 3600_000)).map((r) => wordSet(`${r.title}\n${r.text}`))
-    : [];
+  // 3. Repeats of published news, of news the model rejected lately (another channel's repost would
+  // be rejected again), and of each other; both are read only when there is a post to compare with
+  // them — most runs have none
+  const [recentNews, recentRejected] = screened.length
+    ? await Promise.all([
+      dbRecentNewsTexts(env, now - NEWS_LIMITS.duplicateWindowHours * 3600_000),
+      dbRecentRejectedTexts(env, now - NEWS_LIMITS.aiLogHours * 3600_000).catch(() => []),
+    ])
+    : [[], []];
+  const recent = [...recentNews.map((r) => wordSet(`${r.title}\n${r.text}`)), ...recentRejected.map((r) => wordSet(r.text))];
   const candidates = [];
   let duplicates = 0;
   for (const post of screened) {

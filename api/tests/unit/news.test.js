@@ -10,6 +10,9 @@ import {
   keywordScore,
   isNewsCandidate,
   isWorldCandidate,
+  isPriceList,
+  isQuote,
+  hasDropPhrase,
   buildNewsPrompt as buildNewsPromptForWorld,
   guessCategory,
   hasProfanity,
@@ -132,6 +135,33 @@ describe('keywords', () => {
     expect(isNewsCandidate('🔴اسرائیل آماده شلیک به پرواز فلای دبی شده بود\nبه گفته دو منبع اسرائیلی، اسرائیل آماده بود هواپیما را سرنگون کند تا از حمله جلوگیری شود')).toBe(false);
     // Sanctions and talks still count by themselves
     expect(isNewsCandidate('آمریکا تحریم‌های تازه علیه ایران وضع کرد')).toBe(true);
+  });
+
+  it('drops what the desk always rejects before the model: recaps, greetings, opinion, ads, company reports', () => {
+    expect(isNewsCandidate('مرور اخبار مهم اقتصادی امروز: دلار، طلا و تورم')).toBe(false);
+    expect(isNewsCandidate('صبح بخیر؛ قیمت دلار امروز در بازار')).toBe(false);
+    expect(isNewsCandidate('تحلیل تکنیکال اونس طلا: مقاومت ۴۰۰۰ دلار')).toBe(false);
+    expect(isNewsCandidate('گزارش فعالیت ماهانه فولاد: درآمد ماهانه ۲۰ درصد رشد کرد')).toBe(false);
+    expect(hasDropPhrase('یادداشت تفاهم همکاری ارزی امضا شد')).toBe(false); // an MoU is news
+    expect(isNewsCandidate('ایران و روسیه یادداشت تفاهم تهاتر نفت با ارز امضا کردند')).toBe(true);
+  });
+
+  it('a bare price list never reaches the model; news with a few numbers does', () => {
+    const list = 'قیمت طلا و سکه امروز\nسکه امامی: ۸۵,۰۰۰,۰۰۰\nنیم سکه: ۴۶,۰۰۰,۰۰۰\nربع سکه: ۲۸,۰۰۰,۰۰۰\nطلای ۱۸ عیار: ۷,۲۰۰,۰۰۰';
+    expect(isPriceList(list)).toBe(true);
+    expect(isNewsCandidate(list)).toBe(false);
+    const news = 'بانک مرکزی اعلام کرد نرخ تورم نقطه به نقطه آبان به ۴۵ درصد رسید\nتورم ماهانه ۳ درصد بود';
+    expect(isPriceList(news)).toBe(false);
+    expect(isNewsCandidate(news)).toBe(true);
+  });
+
+  it("a quote («name: …») needs more market words than a statement in passing; an announcement isn't a quote", () => {
+    expect(isQuote('🔴 عراقچی: مذاکره با آمریکا ادامه دارد')).toBe(true);
+    expect(isQuote('فوری: بانک مرکزی نرخ ارز را تغییر داد')).toBe(false);
+    expect(isQuote('ساعت ۱۰:۳۰ بازار باز شد')).toBe(false);
+    expect(isNewsCandidate('🔴 عراقچی: مذاکره با آمریکا ادامه دارد')).toBe(false);
+    expect(isNewsCandidate('بانک مرکزی: نرخ ارز توافقی ۷۰ هزار تومان شد')).toBe(true);
+    expect(isNewsCandidate('مذاکره با آمریکا از سر گرفته شد')).toBe(true);
   });
 
   it('a vulgar word drops a post; ordinary words that contain one do not', () => {
@@ -285,7 +315,7 @@ describe('runNewsPolling', () => {
     expect(env.AI.run).toHaveBeenCalledTimes(1);
 
     // The admin's run sends a short batch without waiting
-    pages.chan_one = page('chan_one', [post('chan_one', 2, 'نرخ ارز و قیمت سکه طلا در بازار امروز، دلار بانک مرکزی', at(2))]);
+    pages.chan_one = page('chan_one', [post('chan_one', 2, 'فدرال رزرو نرخ بهره را ثابت نگه داشت و اونس جهانی افت کرد', at(2))]);
     expect(await runNewsPolling(env, { now: NOW + 6 * 60000, fetchPage, force: true })).toMatchObject({ aiCalls: 1, waiting: 0 });
   });
 
@@ -513,6 +543,17 @@ describe('runNewsPolling', () => {
     prepare.mockRestore();
   });
 
+  it("a repost of a post the model rejected lately is never sent again", async () => {
+    pages.chan_one = page('chan_one', [post('chan_one', 1, 'بانک مرکزی اعلام کرد نرخ تورم نقطه به نقطه آبان به ۴۵ درصد رسید', at(0))]);
+    env.AI = { run: vi.fn(async () => ({ response: '[{"i":1,"k":0}]' })) };
+    await runNewsPolling(env, { now: NOW, fetchPage });
+    expect(env.AI.run).toHaveBeenCalledTimes(1);
+    pages.chan_two = page('chan_two', [post('chan_two', 5, '🔴 فوری | بانک مرکزی: نرخ تورم نقطه به نقطه آبان ۴۵ درصد شد', at(2))]);
+    expect(await runNewsPolling(env, { now: NOW + 60000, fetchPage })).toMatchObject({ aiCalls: 0, candidates: 0 });
+    expect(env.AI.run).toHaveBeenCalledTimes(1);
+    expect((await getNewsStatus(env)).run.duplicates).toBe(1);
+  });
+
   it('a vulgar post never reaches the model; it counts as not market news in the report', async () => {
     pages.chan_one = page('chan_one', [post('chan_one', 1, 'قیمت دلار بالا رفت و کیر شدن', at(0))]);
     env.AI = { run: vi.fn() };
@@ -647,6 +688,14 @@ describe('international articles', () => {
     expect(isWorldCandidate('Fed holds interest rates, gold jumps')).toBe(true);
     expect(isWorldCandidate('Real Madrid win the league')).toBe(false);
     expect(isWorldCandidate('Sponsored: the best oil for your engine')).toBe(false);
+  });
+
+  it('need a strong market word (weak ones alone never pass) unless about Iran; one company or a briefing never does', () => {
+    expect(isWorldCandidate('Asian stocks rise as markets await jobs data')).toBe(false);
+    expect(isWorldCandidate('Nvidia earnings beat forecasts as revenue soars on AI chips')).toBe(false);
+    expect(isWorldCandidate('Morning Bid: oil, gold and the dollar ahead of the Fed')).toBe(false);
+    expect(isWorldCandidate('US slaps new tariffs on Chinese goods, markets slide')).toBe(true);
+    expect(isWorldCandidate('Iranian chess player wins tournament')).toBe(true);
   });
 
   it('are marked in the prompt so the model applies the wider rule', () => {
