@@ -23,8 +23,6 @@ export const TAB_REFRESH_SCOPES = {
   // Their linked portfolio's value is worked out at today's prices
   goals: ['goals', 'portfolio', 'prices'],
   incomes: ['incomes'],
-  // «دخل و خرج»: both sides of the month in one list
-  cashflow: ['incomes', 'expenses'],
   expenses: ['expenses', 'accounts'],
   projects: ['expenses'],
   accounts: ['accounts', 'expenses'],

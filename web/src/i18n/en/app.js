@@ -175,8 +175,6 @@ export default {
   'پرداختنی': 'To pay',
   'روزی {amount}': '{amount} a day',
   'بستن جزئیات': 'Hide details',
-  'دخل و خرج': 'Cash flow',
-  'دخل و خرج | RealRate': 'Cash flow | RealRate',
   'درآمدها و هزینه‌های ماه در یک فهرست': 'The month\'s incomes and expenses in one list',
   'درآمدها و هزینه‌های شما رمزنگاری شده‌اند': 'Your incomes and expenses are encrypted',
   'این ماه هنوز چیزی ثبت نشده': 'Nothing recorded this month yet',

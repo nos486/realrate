@@ -2,7 +2,7 @@ import { hasNews as localeHasNews, t } from '../utils/i18n.js';
 import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../shared/ui/ErrorBoundary.jsx';
-import { TrendingUp, Briefcase, ShieldCheck, Settings, Landmark, Wallet, ReceiptText, Wrench, HandCoins, WalletCards, Smartphone, MessageSquareText, FolderKanban, Newspaper, ChartColumn, CalendarSync, Crown, Compass, Target, Home, Calculator, CalendarClock, ArrowLeftRight } from 'lucide-react';
+import { TrendingUp, Briefcase, ShieldCheck, Settings, Landmark, Wallet, ReceiptText, Wrench, HandCoins, WalletCards, Smartphone, MessageSquareText, FolderKanban, Newspaper, ChartColumn, CalendarSync, Crown, Compass, Target, Home, Calculator, CalendarClock } from 'lucide-react';
 import { AppLayout, AlertBanner, Button } from '../shared/ui/index.js';
 import { PriceRefreshStatus } from '../features/market/components/index.js';
 import HomeDashboard from '../features/home/HomeDashboard.jsx';
@@ -55,7 +55,6 @@ const SmsInboxPage = lazy(() => import('../features/sms-inbox/SmsInboxPage.jsx')
 const NewsPage = lazy(() => import('../features/news/NewsPage.jsx'));
 const ReportsPage = lazy(() => import('../features/reports/ReportsPage.jsx'));
 const ExplorePage = lazy(() => import('../features/explore/ExplorePage.jsx'));
-const MoneyPage = lazy(() => import('../features/money/MoneyPage.jsx'));
 const DuesPage = lazy(() => import('../features/dues/DuesPage.jsx'));
 const ToolsPage = lazy(() => import('../features/tools/ToolsPage.jsx'));
 const ProPage = lazy(() => import('../features/pro/ProPage.jsx'));
@@ -204,9 +203,6 @@ export default function MainPage() {
       searchParams.get('tab') === 'subscriptions'
     );
 
-  // «دخل و خرج»: the month's incomes and expenses in one list
-  const hasCashflow = Boolean(user) && (hasExpenses || hasIncomes);
-  const isCashflow = hasCashflow && !isSettings && subPath.startsWith('/cashflow');
 
   // «سررسیدها»: installments, cheques and renewals in the order of their days
   const hasDues = Boolean(user) && (hasLoans || hasCheques || hasSubscriptions);
@@ -289,7 +285,6 @@ export default function MainPage() {
     ['cheques', isCheques],
     ['subscriptions', isSubscriptions],
     ['dues', isDues],
-    ['cashflow', isCashflow],
     ['goals', isGoals],
     ['projects', isProjects],
     ['expenses', isExpenses],
@@ -323,8 +318,6 @@ export default function MainPage() {
         return t('اشتراک‌ها | RealRate');
       case 'dues':
         return t('سررسیدها | RealRate');
-      case 'cashflow':
-        return t('دخل و خرج | RealRate');
       case 'goals':
         return t('اهداف | RealRate');
       case 'expenses':
@@ -381,7 +374,6 @@ export default function MainPage() {
     cheques: '/cheques',
     subscriptions: '/subscriptions',
     dues: '/dues',
-    cashflow: '/cashflow',
     goals: '/goals',
     expenses: '/expenses',
     projects: '/projects',
@@ -423,7 +415,6 @@ export default function MainPage() {
       ...(listed('market', hasMarket) ? [{ value: 'rates', label: t('نرخ و حباب'), icon: <TrendingUp size={16} strokeWidth={2} /> }] : []),
       ...(localeHasNews() && listed('news', hasNewsFeature) ? [{ value: 'news', label: t('اخبار'), icon: <Newspaper size={16} strokeWidth={2} /> }] : []),
       ...(listed('explore', hasExplore) ? [{ value: 'explore', label: t('کاوش بازار'), icon: <Compass size={16} strokeWidth={2} /> }] : []),
-      ...(hasCashflow ? [{ value: 'cashflow', label: t('دخل و خرج'), icon: <ArrowLeftRight size={16} strokeWidth={2} /> }] : []),
       ...(listed('incomes', hasIncomes) ? [{ value: 'incomes', label: t('درآمدها'), icon: <Wallet size={16} strokeWidth={2} /> }] : []),
       // Beta (admins): expenses right after incomes, then the accounts they are paid from
       ...(hasExpenses ? [{ value: 'expenses', label: t('هزینه‌ها'), icon: <HandCoins size={16} strokeWidth={2} /> }] : []),
@@ -456,7 +447,7 @@ export default function MainPage() {
       );
     }
     return options;
-  }, [user, isDemo, isPro, hasExpenses, hasAccounts, hasMarket, hasNewsFeature, hasExplore, hasReports, offered.join(), hasHome, hasPortfolio, hasIncomes, hasLoans, hasCheques, hasSubscriptions, hasDues, hasCashflow, hasGoals, hasTools]);
+  }, [user, isDemo, isPro, hasExpenses, hasAccounts, hasMarket, hasNewsFeature, hasExplore, hasReports, offered.join(), hasHome, hasPortfolio, hasIncomes, hasLoans, hasCheques, hasSubscriptions, hasDues, hasGoals, hasTools]);
 
 
   // The sections gathered into groups (shared/app/navGroups.js): the website's tabs, each group
@@ -617,14 +608,6 @@ export default function MainPage() {
         {activeTab === 'cheques' && (hasCheques ? <ChequesPage /> : <SectionOffer feature="cheques" name={t('چک‌ها')} />)}
 
         {activeTab === 'subscriptions' && (hasSubscriptions ? <SubscriptionsPage /> : <SectionOffer feature="subscriptions" name={t('اشتراک‌ها')} />)}
-        {activeTab === 'cashflow' && (
-          <MoneyPage
-            kinds={[hasExpenses && 'expense', hasIncomes && 'income'].filter(Boolean)}
-            usdToman={usdNum}
-            onOpenTab={handleTabChange}
-            onAdd={(kind) => navigate(appPath(kind === 'income' ? '/incomes?add=income' : '/expenses?add=expense'))}
-          />
-        )}
         {activeTab === 'dues' && (
           <DuesPage
             kinds={[hasLoans && 'loan', hasCheques && 'cheque', hasSubscriptions && 'subscription'].filter(Boolean)}

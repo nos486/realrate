@@ -633,73 +633,22 @@ html.is-app-layout [role='button']:active {
   font-size: var(--fs-lg);
 }
 
-/* «بیشتر»: one titled part per group (shared/app/navGroups.js) */
-.app-more-group {
-  display: grid;
-  gap: 8px;
-}
-
-.app-more-group + .app-more-group {
-  margin-top: 14px;
-}
-
-.app-more-group-title {
-  margin: 0;
-  font-size: var(--fs-base);
+/* The account menu: one list of rows, a group of several sections under its name
+   (shared/app/navGroups.js) */
+.app-sheet-rows-title {
+  margin: 4px 8px 2px;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
-.app-more-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+.app-sheet-row .app-badge {
+  position: static;
 }
 
-.app-more-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 86px;
-  padding: 10px 4px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  background: var(--bg-surface-elevated);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: var(--fs-base);
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-  cursor: pointer;
-}
-
-.app-more-tile-icon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-lg);
-  background: var(--bg-control);
-  color: var(--color-primary-text);
-}
-
-.app-more-tile-icon svg {
+.app-sheet-row > svg:first-child {
   width: 20px;
   height: 20px;
-}
-
-.app-more-tile.is-active {
-  border-color: var(--color-primary-border);
-  background: var(--color-primary-soft);
-}
-
-.app-more-tile .app-badge {
-  top: 8px;
-  inset-inline-end: 8px;
 }
 
 /* ── Things the app does not use ── */

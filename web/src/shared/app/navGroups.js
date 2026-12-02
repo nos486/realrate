@@ -22,7 +22,7 @@ import { msg } from '../../utils/i18n.js';
 export const NAV_GROUPS = [
   { key: 'home', label: msg('خانه'), Icon: Home, tabs: ['market'] },
   { key: 'market', label: msg('بازار'), Icon: TrendingUp, tabs: ['rates', 'explore', 'news'] },
-  { key: 'money', label: msg('پول روزانه'), short: msg('پول'), Icon: Wallet, tabs: ['cashflow', 'expenses', 'incomes', 'accounts', 'projects', 'sms'] },
+  { key: 'money', label: msg('پول روزانه'), short: msg('پول'), Icon: Wallet, tabs: ['expenses', 'incomes', 'accounts', 'projects', 'sms'] },
   { key: 'wealth', label: msg('سرمایه و اهداف'), short: msg('دارایی‌ها'), Icon: Briefcase, tabs: ['portfolio', 'goals'] },
   { key: 'plans', label: msg('تعهدات'), Icon: CalendarClock, tabs: ['dues', 'loans', 'cheques', 'subscriptions'] },
   { key: 'reports', label: msg('گزارش‌ها'), Icon: ChartColumn, tabs: ['reports'] },
