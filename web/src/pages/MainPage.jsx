@@ -1,5 +1,5 @@
 import { hasNews as localeHasNews, t } from '../utils/i18n.js';
-import React, { useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../shared/ui/ErrorBoundary.jsx';
 import { TrendingUp, Briefcase, ShieldCheck, Settings, Landmark, Wallet, ReceiptText, Wrench, HandCoins, WalletCards, Smartphone, MessageSquareText, FolderKanban, Newspaper, ChartColumn, CalendarSync, Crown, Compass, Target, Home, Calculator, CalendarClock, ArrowLeftRight } from 'lucide-react';
@@ -10,6 +10,8 @@ import HomeDashboard from '../features/home/HomeDashboard.jsx';
 import AlertStack from '../shared/alerts/AlertStack.jsx';
 import AppAlertSources from '../shared/alerts/AppAlertSources.jsx';
 import VaultSetupScreen from '../shared/vault/VaultSetupScreen.jsx';
+import VaultStartCard from '../shared/vault/VaultStartCard.jsx';
+import { isVaultFreeTab } from '../shared/vault/vaultFreeTabs.js';
 import { useVault } from '../shared/vault/useVault.js';
 import { useMarketData } from '../features/market/hooks/useMarketData.js';
 import { useAuth } from '../features/auth/index.js';
@@ -114,6 +116,8 @@ export default function MainPage() {
   const { smsLimits } = usePlan();
   useEffect(() => setSmsLimits(smsLimits), [smsLimits.daily, smsLimits.monthly]); // eslint-disable-line react-hooks/exhaustive-deps
   const vault = useVault();
+  // The tab on which a new account asked for the passphrase form (see needsVaultSetup)
+  const [vaultSetupTab, setVaultSetupTab] = useState(null);
   // Expenses are in beta: only users of the `expenses` feature (admins) see the section
   const hasExpenses = useFeature('expenses');
   const hasAccounts = useFeature('bank_accounts');
@@ -482,9 +486,16 @@ export default function MainPage() {
     if (target === 'add-expense') navigate(appPath('/expenses?add=expense'));
     else handleTabChange(target);
   };
-  // Every section waits for the encryption passphrase (the admin area is its own page)
+  // A new account has no encryption passphrase yet. The sections with none of its records (home,
+  // market, news, tools, settings) open without one; the passphrase is asked where they would
+  // record something of their own, or when they ask for it from the home (vaultFreeTabs.js)
   const needsVaultSetup =
     Boolean(user) && !isDemo && vault.status === 'off';
+  const showVaultSetup = needsVaultSetup && (!isVaultFreeTab(activeTab) || vaultSetupTab === activeTab);
+  const leaveVaultSetup = () => {
+    setVaultSetupTab(null);
+    if (!isVaultFreeTab(activeTab)) handleTabChange('market');
+  };
 
 
   return (
@@ -533,9 +544,9 @@ export default function MainPage() {
 
       {/* Tab Views */}
       <section className="tab-view-container">
-        {/* Encryption is mandatory: a new account (no data yet) chooses its passphrase first */}
-        {needsVaultSetup ? (
-          <VaultSetupScreen />
+        {/* Encryption is mandatory: a new account chooses its passphrase before its first record */}
+        {showVaultSetup ? (
+          <VaultSetupScreen onLater={leaveVaultSetup} />
         ) : (
         <>
         {/* The free plan's limit on the open section */}
@@ -550,6 +561,9 @@ export default function MainPage() {
 
         {/* The home: the user's widget dashboard (the website's and the app's each arranged on their own) */}
         {activeTab === 'market' && !hasHome && <SectionOffer feature="home" name={t('خانه')} />}
+        {activeTab === 'market' && needsVaultSetup && (
+          <VaultStartCard onStart={() => setVaultSetupTab('market')} />
+        )}
         {activeTab === 'market' && hasHome && (
           <Suspense fallback={<TabLoader />}>
             <Dashboard

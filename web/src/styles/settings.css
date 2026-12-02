@@ -52,6 +52,24 @@
   width: 100%;
 }
 
+/* The settings list and its sub-pages (components/AccountSettingsView.jsx): one readable column */
+.settings-menu,
+.account-settings-page > .account-user-card,
+.account-settings-fullscreen-card.settings-section-card {
+  max-width: 640px !important;
+}
+
+.settings-back {
+  display: flex;
+  margin-block-end: 10px;
+  margin-inline-end: auto;
+}
+
+.settings-section-card > :first-child,
+.settings-section-card > .section-title:first-child {
+  margin-top: 0;
+}
+
 /* Two columns on wide screens (profile, security and data on one side, reminders and backup on the other); one column on the phone */
 .account-settings-grid {
   display: grid;
