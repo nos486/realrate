@@ -182,7 +182,6 @@ export default function App() {
               <Route path="/cheques" element={<MainPage />} />
               <Route path="/subscriptions" element={<MainPage />} />
               <Route path="/dues" element={<MainPage />} />
-              <Route path="/cashflow" element={<MainPage />} />
               <Route path="/goals" element={<MainPage />} />
               <Route path="/expenses" element={<MainPage />} />
               <Route path="/expenses/:groupId" element={<MainPage />} />

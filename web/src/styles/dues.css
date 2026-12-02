@@ -1,6 +1,5 @@
 /*
- * dues.css — The two pages that gather sections into one list: «سررسیدها» (what is owed, in the
- * order of its days: features/dues/DuesPage.jsx) and, below, «دخل و خرج»
+ * dues.css — «سررسیدها»: what is owed, in the order of its days (features/dues/DuesPage.jsx)
  *
  * The rows are the app's row cards (row-card.css); this file only adds the line of totals on top
  * and the titles between the groups.

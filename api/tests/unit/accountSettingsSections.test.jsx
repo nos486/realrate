@@ -89,7 +89,7 @@ describe('a new account before its passphrase', () => {
   });
 
   it('asks for the passphrase where the user records something of their own', () => {
-    for (const tab of ['expenses', 'incomes', 'cashflow', 'accounts', 'portfolio', 'loans', 'cheques', 'subscriptions', 'dues', 'goals', 'projects', 'reports', 'sms']) {
+    for (const tab of ['expenses', 'incomes', 'accounts', 'portfolio', 'loans', 'cheques', 'subscriptions', 'dues', 'goals', 'projects', 'reports', 'sms']) {
       expect(isVaultFreeTab(tab)).toBe(false);
     }
   });
