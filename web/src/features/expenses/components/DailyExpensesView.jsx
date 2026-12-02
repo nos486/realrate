@@ -303,6 +303,8 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
           <p className="expense-side-card-empty">{t('برای کل ماه یا هر دسته سقف خرج بگذارید تا نزدیک شدن به آن را ببینید.')}</p>
         )}
       </div>
+      {/* Explained once there is something to share: an empty month keeps to its list */}
+      {(summary.count > 0 || receivables.count > 0) && (
       <div className="expense-side-card">
         <div className="expense-side-card-head">
           <h4><HandCoins size={14} /> {t('طلب‌های دنگ')}</h4>
@@ -318,6 +320,7 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
           <p className="expense-side-card-empty">{t('پول کل جمع را دادید؟ هزینه را با «سهم: با دیگران» ثبت کنید؛ فقط سهم خودتان هزینه حساب می‌شود و دریافتی‌ها درآمد نیستند.')}</p>
         )}
       </div>
+      )}
       <ExcludedBox kind="expense" items={excludedByCategory.map((c) => ({ category: c.category, total: c.totalToman }))} metaOf={getExpenseCategory} hideValues={hideValues} />
       {usesAccounts && (
         <div className="expense-side-card">

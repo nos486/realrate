@@ -3,7 +3,9 @@
  *
  * - FlowMonthCards: the month's total, the change from the same days of the month before (all
  *   of it for a past month), the daily average and the largest category; on the expenses page,
- *   while the month is the current one, also today's total («هزینه‌های روزانه»)
+ *   while the month is the current one, also today's total («هزینه‌های روزانه»). In the app frame
+ *   it is the total and one line (the change, the daily average, the largest category) until
+ *   «جزئیات» opens the cards; with nothing recorded in the month or the one before, nothing shows
  * - FlowYearCards: the year's total, the monthly average, the month with the most and the
  *   largest category
  * - CategoryPills: the list's category filter, with counts
@@ -13,9 +15,10 @@
  */
 
 import { intlLocale, plural, t } from '../../utils/i18n.js';
-import React from 'react';
-import { Coins, Wallet, TrendingUp, TrendingDown, CalendarClock, CalendarDays, CalendarRange, Tag, Trophy, Sigma, DollarSign } from 'lucide-react';
+import React, { useState } from 'react';
+import { Coins, Wallet, TrendingUp, TrendingDown, CalendarClock, CalendarDays, CalendarRange, ChevronDown, Tag, Trophy, Sigma, DollarSign } from 'lucide-react';
 import { MiniCard } from '../ui/index.js';
+import { useAppLayout } from '../app/appLayout.js';
 import { DollarValueFoot, formatUsd } from '../ui/DollarValue.jsx';
 import { formatAmountMasked } from './flowFormat.js';
 import { formatShamsiDisplay } from '../../features/portfolio/components/ShamsiDatePicker.jsx';
@@ -60,17 +63,47 @@ export function FlowMonthCards({ kind, monthLabel, total, count, previousTotal, 
   const change = previousTotal > 0 ? ((total - previousTotal) / previousTotal) * 100 : null;
   // More income is good news, more spending isn't
   const good = change !== null && (change >= 0) === (kind === 'income');
+  // In the app frame the month is one number and one line; the cards open on a tap
+  const appLayout = useAppLayout();
+  const [expanded, setExpanded] = useState(false);
+  // Nothing recorded this month nor the one before: there is nothing to sum up yet
+  if (count === 0 && !(previousTotal > 0)) return null;
+  const compact = appLayout && !expanded;
+  const totalCard = (
+    <MiniCard
+      icon={<k.Icon size={14} />}
+      title={t('جمع {monthLabel}', { monthLabel })}
+      value={money(total)}
+      unit={t('تومان')}
+      color={k.color}
+      className="incomes-summary-card is-primary"
+      footer={periodStart || totalFooter ? <>{periodStart && <span>{t('شروع: {date}', { date: formatShamsiDisplay(`${periodStart}T00:00:00`) })}</span>}{totalFooter}</> : null}
+    />
+  );
+  const toggle = appLayout && (
+    <button type="button" className="flow-summary-toggle is-wide" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+      {compact && (
+        <span className="flow-summary-line">
+          {change !== null && <span className={good ? 'text-positive' : 'text-negative'}>{pct(change)}</span>}
+          <span>{t('روزی {amount}', { amount: money(total / Math.max(1, days)) })}</span>
+          {top && <span>{top.label}</span>}
+        </span>
+      )}
+      <span className="flow-summary-more">{compact ? t('جزئیات') : t('بستن جزئیات')}</span>
+      <ChevronDown size={16} className="flow-summary-chevron" aria-hidden="true" />
+    </button>
+  );
+  if (compact) {
+    return (
+      <div className="incomes-summary-grid is-compact">
+        {totalCard}
+        {toggle}
+      </div>
+    );
+  }
   return (
     <div className="incomes-summary-grid">
-      <MiniCard
-        icon={<k.Icon size={14} />}
-        title={t('جمع {monthLabel}', { monthLabel })}
-        value={money(total)}
-        unit={t('تومان')}
-        color={k.color}
-        className="incomes-summary-card is-primary"
-        footer={periodStart || totalFooter ? <>{periodStart && <span>{t('شروع: {date}', { date: formatShamsiDisplay(`${periodStart}T00:00:00`) })}</span>}{totalFooter}</> : null}
-      />
+      {totalCard}
       {/* Next to «نسبت به…» on a phone (two per row) */}
       {today && (
         <MiniCard
@@ -110,6 +143,7 @@ export function FlowMonthCards({ kind, monthLabel, total, count, previousTotal, 
       />
       {/* Next to «بیشترین دسته» on a phone (two per row) */}
       <FlowDollarCard kind={kind} view={dollar} hideValues={hideValues} wide={false} />
+      {toggle}
     </div>
   );
 }

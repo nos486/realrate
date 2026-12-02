@@ -181,7 +181,7 @@ export default function ChequesPage() {
       <LoadErrorBanner error={error} onClose={hasCheques ? clearError : null} onRetry={hasCheques ? null : fetchCheques} />
 
       {error && !hasCheques ? null : (
-        <SplitPageLayout sidebar={<ChequeSummaryCards summary={summary} hideValues={hideValues} />}>
+        <SplitPageLayout sidebar={hasCheques ? <ChequeSummaryCards summary={summary} hideValues={hideValues} /> : null}>
           <div className="portfolio-table-card">
             <div className="portfolio-table-header">
               <div className="table-title">

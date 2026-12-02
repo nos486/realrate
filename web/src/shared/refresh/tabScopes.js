@@ -16,11 +16,15 @@ export const TAB_REFRESH_SCOPES = {
   portfolio: ['prices', 'portfolio'],
   loans: ['loans'],
   cheques: ['cheques'],
+  // «سررسیدها»: the three of them in one list
+  dues: ['loans', 'cheques', 'subscriptions'],
   // Their dollar costs are shown in tomans at the live rate
   subscriptions: ['subscriptions', 'prices'],
   // Their linked portfolio's value is worked out at today's prices
   goals: ['goals', 'portfolio', 'prices'],
   incomes: ['incomes'],
+  // «دخل و خرج»: both sides of the month in one list
+  cashflow: ['incomes', 'expenses'],
   expenses: ['expenses', 'accounts'],
   projects: ['expenses'],
   accounts: ['accounts', 'expenses'],
