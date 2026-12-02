@@ -11,7 +11,7 @@ The server stores only ciphertext and the passphrase never leaves the device.
 > **The passphrase cannot be recovered.** If it is forgotten, the encrypted data is lost for good.
 
 **Mandatory** (`api/src/lib/encryptionGate.js`):
-- A **new user** sees the "one step to start" screen before anything else and must create an encryption passphrase (`VaultSetupScreen`); until then the server refuses every save with `403 ENCRYPTION_REQUIRED`. Setting it up creates the account's first portfolio with its own key (`shared/vault/defaultPortfolio.js`): the server never creates a portfolio without one.
+- A **new user** lands on the home; the sections that hold none of their records (home, market, news, tools, settings: `shared/vault/vaultFreeTabs.js`) open without a passphrase. Opening any other section, or «ساخت رمز» on the home, shows the passphrase screen (`VaultSetupScreen`), where they must create an encryption passphrase before recording anything; until then the server refuses every save with `403 ENCRYPTION_REQUIRED`. Setting it up creates the account's first portfolio with its own key (`shared/vault/defaultPortfolio.js`): the server never creates a portfolio without one.
 - There is no plaintext copy of any record and no plaintext route: every record is a vault record. The tables from before encryption became mandatory, the accounts that never set it up and the portfolios still behind their own older passphrase were removed once (`ONE_TIME_CLEANUPS` in `repositories/d1Schema.js`, 2026-10).
 - Encryption **can't be turned off**: `DELETE /api/vault` and the restore route are refused with `403 ENCRYPTION_MANDATORY`, and a portfolio can't go back to plaintext. Only the passphrase can be changed.
 

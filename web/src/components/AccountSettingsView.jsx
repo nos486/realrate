@@ -1,5 +1,14 @@
+/**
+ * AccountSettingsView.jsx — «تنظیمات»: a short list of sub-pages (profile and language, sign-in and
+ * encryption, reminders, backup, leaving the account) instead of one long page. The open sub-page
+ * is in the address (`/settings?section=…`, SETTINGS_SECTIONS), so «back» returns to the list.
+ */
+
 import React, { useState, useEffect } from 'react';
-import { User, ShieldCheck, Save, Settings } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { User, ShieldCheck, Save, Settings, KeyRound, BellRing, DatabaseBackup, LogOut, ArrowRight } from 'lucide-react';
+import RowCard from '../shared/ui/RowCard.jsx';
+import { useVault } from '../shared/vault/useVault.js';
 import Card from '../shared/ui/Card.jsx';
 import AlertBanner from '../shared/ui/AlertBanner.jsx';
 import Button from '../shared/ui/Button.jsx';
@@ -15,9 +24,21 @@ import SignOutSection from '../features/auth/components/SignOutSection.jsx';
 import { useFeature } from '../shared/features/useFeature.js';
 import ProLockedCard from '../shared/plan/ProLockedCard.jsx';
 import LanguageSwitch from '../shared/i18n/LanguageSwitch.jsx';
-import { t } from '../utils/i18n.js';
+import { msg, t } from '../utils/i18n.js';
 import EmailRemindersSection from '../features/alerts/components/EmailRemindersSection.jsx';
 import WebPushRemindersSection from '../features/alerts/components/WebPushRemindersSection.jsx';
+
+/**
+ * The sub-pages, in the order of the list. `needsVault`: only once the vault is open (the backup
+ * reads the decrypted records).
+ */
+export const SETTINGS_SECTIONS = [
+  { key: 'profile', Icon: User, title: msg('پروفایل و زبان'), subtitle: msg('نام نمایشی و زبان برنامه') },
+  { key: 'security', Icon: KeyRound, title: msg('ورود و رمزنگاری'), subtitle: msg('رمز ورود، رمز رمزنگاری و قفل خودکار') },
+  { key: 'reminders', Icon: BellRing, title: msg('یادآوری‌ها'), subtitle: msg('ایمیل و اعلان سررسید اقساط، چک‌ها و اشتراک‌ها') },
+  { key: 'backup', Icon: DatabaseBackup, title: msg('پشتیبان'), subtitle: msg('گرفتن و بازگرداندن نسخه‌ی پشتیبان'), needsVault: true },
+  { key: 'account', Icon: LogOut, title: msg('خروج و حذف حساب'), subtitle: msg('خروج از این دستگاه یا حذف همیشگی حساب') },
+];
 
 /**
  * AccountSettingsView
@@ -26,6 +47,15 @@ import WebPushRemindersSection from '../features/alerts/components/WebPushRemind
 export default function AccountSettingsView() {
   const hasEmailReminders = useFeature('email_reminders');
   const { user, updateUser, triggerLogin } = useAuth();
+  const vault = useVault();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sections = SETTINGS_SECTIONS.filter((section) => !section.needsVault || vault.status === 'unlocked');
+  const open = sections.find((section) => section.key === searchParams.get('section')) || null;
+  const openSection = (key) => {
+    const next = new URLSearchParams(searchParams);
+    if (key) next.set('section', key); else next.delete('section');
+    setSearchParams(next);
+  };
   const [customName, setCustomName] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -105,28 +135,16 @@ export default function AccountSettingsView() {
   return (
     <div className="account-settings-page">
     {/* Same page header as every other page */}
-    <FeaturePageHeader icon={<Settings size={24} />} title={t('تنظیمات')} subtitle={t('حساب کاربری، ورود و رمزنگاری')} />
-    <Card className="admin-container account-settings-fullscreen-card" padding="lg" style={{ width: '100%', maxWidth: '100%', margin: '0 0 32px 0' }}>
-      <div className="account-settings-grid">
-      <div className="account-settings-col">
-      <div className="section-title" style={{ marginTop: 0 }}>
-        <span>
-          <User size={18} style={{ verticalAlign: 'middle', marginInlineEnd: '6px', display: 'inline', color: 'var(--color-primary)' }} />
-          {t('پروفایل')}
-        </span>
-      </div>
+    <FeaturePageHeader
+      icon={<Settings size={24} />}
+      title={open ? t(open.title) : t('تنظیمات')}
+      subtitle={open ? t(open.subtitle) : t('حساب کاربری، ورود و رمزنگاری')}
+    />
 
-      {msg.text && (
-        <AlertBanner
-          type={msg.type}
-          message={msg.text}
-          onClose={() => setMsg({ text: '', type: '' })}
-          style={{ marginBottom: '18px' }}
-        />
-      )}
-
+    {!open && (
+      <>
       {/* User Profile Overview */}
-      <div className="account-user-card" style={{ marginBottom: '22px' }}>
+      <div className="account-user-card" style={{ marginBottom: '16px' }}>
         {user.picture ? (
           <img
             src={user.picture}
@@ -161,6 +179,44 @@ export default function AccountSettingsView() {
         </div>
       </div>
 
+
+        <ul className="row-card-list settings-menu">
+          {sections.map(({ key, Icon, title, subtitle }) => (
+            <RowCard
+              key={key}
+              as="li"
+              icon={<Icon size={18} />}
+              iconTone="primary"
+              title={t(title)}
+              subtitle={t(subtitle)}
+              onClick={() => openSection(key)}
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter') openSection(key); }}
+              chevron
+            />
+          ))}
+        </ul>
+      </>
+    )}
+
+    {open && (
+    <>
+    <Button variant="ghost" size="sm" icon={<ArrowRight size={14} />} onClick={() => openSection(null)} className="settings-back">
+      {t('تنظیمات')}
+    </Button>
+    <Card className="admin-container account-settings-fullscreen-card settings-section-card" padding="lg" style={{ width: '100%', maxWidth: '100%', margin: '0 0 32px 0' }}>
+      {open.key === 'profile' && (
+        <>
+      {msg.text && (
+        <AlertBanner
+          type={msg.type}
+          message={msg.text}
+          onClose={() => setMsg({ text: '', type: '' })}
+          style={{ marginBottom: '18px' }}
+        />
+      )}
+
+
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
         {/* Nickname / Display Name Input */}
         <Input
@@ -188,31 +244,41 @@ export default function AccountSettingsView() {
         </Button>
       </form>
 
+
       <div className="section-title">
         <span>{t('زبان')}</span>
       </div>
       <LanguageSwitch />
-
-      <PasswordSettingsSection />
-
-      <VaultSettingsSection />
-      </div>
-
-      <div className="account-settings-col">
-      {hasEmailReminders ? <EmailRemindersSection /> : (
-        <ProLockedCard title={t('یادآوری ایمیلی')} text={t('ایمیل روزانه‌ی سررسید اقساط، چک‌ها و اشتراک‌ها در پلن رایگان بسته است.')} />
+        </>
       )}
 
-      <WebPushRemindersSection />
+      {open.key === 'security' && (
+        <>
+          <PasswordSettingsSection />
+          <VaultSettingsSection />
+        </>
+      )}
 
-      <BackupSection />
+      {open.key === 'reminders' && (
+        <>
+          {hasEmailReminders ? <EmailRemindersSection /> : (
+            <ProLockedCard title={t('یادآوری ایمیلی')} text={t('ایمیل روزانه‌ی سررسید اقساط، چک‌ها و اشتراک‌ها در پلن رایگان بسته است.')} />
+          )}
+          <WebPushRemindersSection />
+        </>
+      )}
 
-      <SignOutSection />
+      {open.key === 'backup' && <BackupSection />}
 
-      <DeleteAccountSection />
-      </div>
-      </div>
+      {open.key === 'account' && (
+        <>
+          <SignOutSection />
+          <DeleteAccountSection />
+        </>
+      )}
     </Card>
+    </>
+    )}
     </div>
   );
 }
