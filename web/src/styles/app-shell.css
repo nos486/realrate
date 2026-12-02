@@ -180,7 +180,7 @@ html.is-app-layout [role='button']:active {
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
 }
 
 .app-account-avatar.is-fallback {
@@ -204,9 +204,7 @@ html.is-app-layout [role='button']:active {
   padding: 0 12px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: rgba(7, 9, 14, 0.86);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
-  backdrop-filter: saturate(160%) blur(16px);
+  background: var(--bg-app);
   border-bottom: 1px solid var(--border-subtle);
 }
 
