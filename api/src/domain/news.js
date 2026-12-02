@@ -3,13 +3,27 @@
  *
  *  - parseTelegramPosts: the posts of a channel's public page (t.me/s/<channel>); the international
  *    feeds' articles are read by domain/newsFeeds.js
- *  - keywordScore: whether a post is worth the model's look, Persian or English (config/news.config.js)
+ *  - keywordScore / isNewsCandidate / isWorldCandidate: whether a post is worth the model's look,
+ *    Persian or English (config/news.config.js). They mirror the desk's REJECT rules wherever a rule
+ *    can be read off the text (a recap, an ad, a quote, a bare price list, one company's news), so
+ *    the model is asked only about posts it may publish — every request costs tokens.
  *  - similarity: two posts that are the same news (channels repost each other)
  *  - buildNewsPrompt / parseNewsVerdicts: one short prompt for several posts, and its answer
  *  - fallbackNewsItem: a post published on its keywords alone, when the model can't be asked
  */
 
-import { NEWS_KEYWORDS, NEWS_KEYWORDS_EN, NEWS_CATEGORIES, NEWS_KEYWORD_MIN_SCORE, NEWS_IRAN_WORDS, NEWS_LIMITS, NEWS_PROFANITY } from "../config/news.config.js";
+import {
+  NEWS_KEYWORDS,
+  NEWS_KEYWORDS_EN,
+  NEWS_CATEGORIES,
+  NEWS_KEYWORD_MIN_SCORE,
+  NEWS_IRAN_WORDS,
+  NEWS_LIMITS,
+  NEWS_PROFANITY,
+  NEWS_DROP_PHRASES,
+  NEWS_QUOTE_MIN_SCORE,
+  NEWS_PRICE_LIST,
+} from "../config/news.config.js";
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", zwnj: "‌" };
 
@@ -133,21 +147,65 @@ export function keywordScore(text) {
     - countWords(t, NORMALIZED_KEYWORDS.negative) * 2;
 }
 
+const NORMALIZED_DROP_PHRASES = NEWS_DROP_PHRASES.map(normalizeNewsText);
+
+/** A phrase of what the desk always rejects (a recap, a greeting, an opinion piece, an ad, …) */
+export const hasDropPhrase = (text) => countWords(normalizeNewsText(text), NORMALIZED_DROP_PHRASES) > 0;
+
 /**
- * Worth the model, for an international article: it passes the market keywords like any post, or it
- * has a word of Iran's (Iran news is wanted whatever its subject); an ad never passes
+ * A bare price list: several short lines, most of them with a number, and no sentence of news
+ * among them (the desk rejects «market reports with nothing but prices»)
+ */
+export function isPriceList(text) {
+  const lines = normalizeNewsText(text).split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length < NEWS_PRICE_LIST.minLines) return false;
+  if (lines.some((l) => l.length > NEWS_PRICE_LIST.maxLineChars)) return false;
+  return lines.filter((l) => /\d/.test(l)).length / lines.length >= NEWS_PRICE_LIST.numberShare;
+}
+
+/** Words that open a post with a colon without being a speaker («فوری: …») */ // i18n-ignore
+const NOT_SPEAKERS = ["فوری", "خبر فوری", "مهم", "توجه", "اطلاعیه", "بیانیه", "گزارش", "خبر"].map(normalizeNewsText); // i18n-ignore
+
+/**
+ * A quote: the post opens with «name: …» (at most four words before the colon, no number) —
+ * someone's words, not an event
+ */
+export function isQuote(text) {
+  const first = normalizeNewsText(text).split("\n").map((l) => l.trim()).find(Boolean) || "";
+  // Leading emoji, bullets and marks are not part of the name
+  const line = first.replace(/^[\s\p{P}\p{S}\p{Extended_Pictographic}‍️]+/u, "");
+  const match = line.match(/^([^:：\n]{2,40})[:：]/);
+  if (!match) return false;
+  const speaker = match[1].trim();
+  if (/\d/.test(speaker) || /https?$/.test(speaker)) return false;
+  if (speaker.split(/\s+/).length > 4) return false;
+  return !NOT_SPEAKERS.includes(speaker);
+}
+
+/**
+ * Worth the model, for an international article: nothing the desk always rejects (an ad, a recap,
+ * one company's news); then any word of Iran's (Iran news is wanted whatever its subject), or a
+ * strong market word with enough score — the desk publishes only important world-economy news
+ * (central banks, inflation, the dollar, oil, gold, sanctions and tariffs, war), so weak words
+ * alone («markets», «stocks», «growth») never reach it
  */
 export function isWorldCandidate(text) {
   const t = normalizeNewsText(text);
-  if (countWords(t, NORMALIZED_KEYWORDS.negative) > 0) return false;
-  return isNewsCandidate(text) || countWords(t, NORMALIZED_IRAN_WORDS) > 0;
+  if (countWords(t, NORMALIZED_KEYWORDS.negative) > 0 || countWords(t, NORMALIZED_DROP_PHRASES) > 0) return false;
+  if (countWords(t, NORMALIZED_IRAN_WORDS) > 0) return true;
+  return countWords(t, NORMALIZED_KEYWORDS.strong) > 0 && keywordScore(text) >= NEWS_KEYWORD_MIN_SCORE;
 }
 
-/** Worth the model: enough score, and an economic word (political words alone are not enough) */
+/**
+ * Worth the model: enough score and an economic word (political words alone are not enough);
+ * nothing the desk always rejects (a recap, an ad, a bare price list); and a quote («name: …»,
+ * words rather than an event) needs NEWS_QUOTE_MIN_SCORE
+ */
 export function isNewsCandidate(text) {
   const t = normalizeNewsText(text);
   const economic = countWords(t, NORMALIZED_KEYWORDS.strong) + countWords(t, NORMALIZED_KEYWORDS.weak);
-  return economic > 0 && keywordScore(text) >= NEWS_KEYWORD_MIN_SCORE;
+  if (!economic || countWords(t, NORMALIZED_DROP_PHRASES) > 0 || isPriceList(text)) return false;
+  return keywordScore(text) >= (isQuote(text) ? NEWS_QUOTE_MIN_SCORE : NEWS_KEYWORD_MIN_SCORE);
 }
 
 const PROFANITY = NEWS_PROFANITY.map(normalizeNewsText);

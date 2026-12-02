@@ -110,14 +110,17 @@ export const NEWS_LIMITS = {
   feedMaxAgeHours: 12,
   /** A feed's items remembered as seen (the feed's own window; an item is decided once) */
   feedSeenMax: 200,
-  /** Posts sent to the model in one request (one prompt for several posts) */
-  aiBatchSize: 8,
+  /**
+   * Posts sent to the model in one request (one prompt for several posts): every request repeats the
+   * whole instructions, so fuller requests mean fewer of them and fewer tokens per post
+   */
+  aiBatchSize: 12,
   /**
    * A batch short of aiBatchSize waits for more posts until its oldest has waited this long: every
    * request repeats the whole instructions (most of a small batch's tokens), so a few full requests
    * cost much less than one per post each minute
    */
-  aiBatchWaitMinutes: 5,
+  aiBatchWaitMinutes: 10,
   /**
    * A post whose request failed is tried again on its own (so it never holds others back), at most
    * this many times in all; then it is set aside and logged, so one post the model can't take
@@ -141,7 +144,10 @@ export const NEWS_LIMITS = {
   aiLogAnswerChars: 2000,
   /** Rows of the log the admin's panel reads at once (newest first) */
   aiLogPage: 300,
-  /** A post this close to one already published (shared words) is the same news */
+  /**
+   * A post this close (shared words) to one already published — or to one the model rejected in the
+   * last aiLogHours — is the same news: never sent again
+   */
   duplicateSimilarity: 0.6,
   /** Hours of published news a new post is compared with */
   duplicateWindowHours: 36,
@@ -214,6 +220,8 @@ export const NEWS_KEYWORDS = {
   negative: [
     "نماد", "عرضه اولیه", "صف خرید", "صف فروش", "مجمع عمومی", "افزایش سرمایه", "سود تقسیمی",
     "تبلیغ", "عضو شوید", "عضویت", "کد تخفیف", "سیگنال", "vip", "ثبت نام", "لینک ورود", "پیج",
+    // A single company's reports (Codal): not the market as a whole
+    "کدال", "صورت مالی", "صورت های مالی", "گزارش فعالیت ماهانه", "درآمد ماهانه", "سود خالص", "سود هر سهم",
   ],
 };
 
@@ -227,13 +235,13 @@ export const NEWS_KEYWORDS_EN = {
     "gold", "bullion", "silver", "platinum", "palladium", "copper", "precious metals",
     "inflation", "cpi", "pce", "interest rate", "interest rates", "rate cut", "rate cuts", "rate hike", "rate hikes",
     "central bank", "federal reserve", "fed", "fomc", "powell", "ecb", "treasury yields", "bond yields", "recession",
-    "gdp", "payrolls", "sanctions", "sanction",
+    "gdp", "payrolls", "sanctions", "sanction", "tariff", "tariffs", "trade war",
     "oil", "crude", "brent", "wti", "opec", "natural gas", "lng", "hormuz",
     "bitcoin", "crypto", "cryptocurrency", "ethereum", "stablecoin", "tether",
   ],
   weak: [
     "price", "prices", "market", "markets", "economy", "economic", "stocks", "stock market", "wall street",
-    "bonds", "treasury", "trade", "tariff", "tariffs", "exports", "imports", "budget", "debt", "deficit",
+    "bonds", "treasury", "trade", "exports", "imports", "budget", "debt", "deficit",
     "growth", "jobs", "unemployment", "surge", "surges", "plunge", "plunges", "rally", "slump", "record",
     "nasdaq", "dow", "shipping", "tanker", "tankers", "imf", "world bank",
   ],
@@ -245,10 +253,53 @@ export const NEWS_KEYWORDS_EN = {
   negative: [
     "sponsored", "advertisement", "podcast", "watch live", "newsletter", "quiz", "webinar", "subscribe",
     "earnings call", "shares of", "ipo", "price target", "buy rating", "stock pick", "stocks to buy",
+    // A single company's news (results, deals, its chief): the desk never publishes it
+    "earnings", "quarterly results", "quarterly profit", "revenue", "ceo", "chief executive", "merger",
+    "acquisition", "acquire", "acquires", "takeover", "stake in", "its shares", "shares rose", "shares fell",
   ],
 };
 
 export const NEWS_KEYWORD_MIN_SCORE = 2;
+
+/**
+ * What the news desk always rejects, by its form rather than its subject (the REJECT list of the
+ * desk's instructions, domain/news.js): a post with one of these phrases is dropped before the
+ * model, whatever its keywords — a recap or digest of older news, a greeting, an opinion piece,
+ * an interview, technical analysis or a price call, an ad. Matched as whole words on the normalized
+ * text, Persian and English.
+ */
+export const NEWS_DROP_PHRASES = [
+  // Recaps and digests
+  "مرور اخبار", "مهمترین اخبار", "مهم ترین اخبار", "خلاصه اخبار", "اخبار مهم امروز", "تیتر روزنامه", "تیتر روزنامه ها",
+  "صفحه اول روزنامه", "صفحه نخست روزنامه", "روزنامه های امروز", "گزیده اخبار", "اخبار هفته", "مرور هفته",
+  // Greetings and the like
+  "صبح بخیر", "صبحتون بخیر", "شب بخیر", "شبتون بخیر", "فال روز", "حدیث روز", "سخن روز",
+  // Opinion, interviews, analysis and calls
+  "یادداشت روز", "یادداشت اختصاصی", "سرمقاله", "تحلیل تکنیکال", "پیش بینی قیمت", "مصاحبه اختصاصی", "گفتگوی اختصاصی", "گفت و گوی اختصاصی",
+  "پادکست", "پیشنهاد خرید", "پیشنهاد فروش",
+  // Ads
+  "لینک عضویت", "عضو کانال شوید", "خرید اشتراک", "کلیک کنید",
+  // English: recaps, briefings, opinion, analysis and calls, the rest of a news site
+  "morning briefing", "evening briefing", "morning bid", "the week ahead", "week ahead", "week in review",
+  "what to watch", "things to know", "recap", "op-ed",
+  "podcast", "newsletter", "quiz", "crossword", "horoscope", "recipe", "recipes", "obituary", "in pictures",
+  "photos of the week", "best deals", "technical analysis", "price prediction",
+  "price forecast", "should you buy", "time to buy", "stocks to watch", "top stocks",
+];
+
+/**
+ * A quote (a post that opens with «name: …», e.g. «Minister: …»): words, not an event, which the
+ * desk rejects unless it is itself an official decision. Such a post needs this score (more market
+ * words than a statement in passing) to reach the model.
+ */
+export const NEWS_QUOTE_MIN_SCORE = 4;
+
+/**
+ * A bare price list (the desk rejects «market reports with nothing but prices»): at least `minLines`
+ * lines, `numberShare` of them with a number, and no line longer than `maxLineChars` (no sentence
+ * of news among them)
+ */
+export const NEWS_PRICE_LIST = { minLines: 4, numberShare: 0.6, maxLineChars: 60 };
 
 /** Words of Iran (English): an international article that has one reaches the model even without an economic word */
 export const NEWS_IRAN_WORDS = ["iran", "iranian", "iranians", "tehran", "persian gulf", "islamic republic", "khamenei", "pezeshkian"];

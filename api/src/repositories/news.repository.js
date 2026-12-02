@@ -122,6 +122,19 @@ export async function dbRecentNewsTexts(env, since) {
   return results;
 }
 
+/**
+ * The text of posts the model rejected since `since` (ms), from its log: a post like one of them
+ * (another channel's repost) would be rejected again, so it is never sent
+ */
+export async function dbRecentRejectedTexts(env, since) {
+  if (!hasDatabase(env)) return [];
+  await ensureSchema(env);
+  const { results = [] } = await env.DB.prepare(
+    "SELECT text FROM news_ai_log WHERE reason = 'rejected' AND at >= ? ORDER BY at DESC LIMIT 400"
+  ).bind(since).all();
+  return results;
+}
+
 /** Take an item down (admin) or put it back */
 export async function dbSetNewsHidden(env, id, hidden) {
   if (!hasDatabase(env)) return false;
