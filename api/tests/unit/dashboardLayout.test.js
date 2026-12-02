@@ -174,13 +174,15 @@ describe('a dashboard per screen', () => {
     expect(layoutColumns(visible, 4).every((c) => c.length > 0)).toBe(true);
   });
 
-  it('starts a user who arranged nothing with every widget on the website, the favorite rates already filled', () => {
-    for (const screen of ['wide', 'desktop', 'tablet']) {
-      expect(types(defaultWidgets(screen)).sort(), screen).toEqual([...WIDGET_TYPES].sort());
+  it('starts a user who arranged nothing with the same short page: the essentials, not the whole catalog', () => {
+    for (const screen of ['wide', 'desktop', 'tablet', 'mobile']) {
+      const list = types(defaultWidgets(screen));
+      expect(list.length, screen).toBeLessThanOrEqual(8);
+      expect(list, screen).toEqual(expect.arrayContaining(['month', 'rates', 'alerts', 'expenses_latest']));
     }
-    const rates = defaultWidgets('desktop').find((w) => w.type === 'rate_list');
-    expect(rates.config.assetIds.length).toBe(DASHBOARD_LIMITS.rateListAssets);
-    expect(types(defaultWidgets('mobile')).length).toBeLessThan(WIDGET_TYPES.length);
+    // The app frame leads with the month's number, then today's rates
+    expect(types(defaultWidgets('mobile')).slice(0, 2)).toEqual(['month', 'rates']);
+    expect(defaultWidgets('mobile').find((w) => w.type === 'expenses_latest').config.count).toBe(5);
   });
 
   it('starts a 4- or 2-column list from the 3-column one when that was arranged, spreading it over the columns', () => {

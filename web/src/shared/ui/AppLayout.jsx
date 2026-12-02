@@ -4,7 +4,7 @@ import Footer from '../../components/Footer.jsx';
 import { DemoBanner } from '../../features/demo/index.js';
 import OfflineBar from '../offline/OfflineBar.jsx';
 import { useAppLayout } from '../app/appLayout.js';
-import { AppTopBar, AppBottomNav } from '../app/AppShell.jsx';
+import { AppTopBar, AppSectionStrip, AppBottomNav } from '../app/AppShell.jsx';
 import AppUpdatePrompt, { AppUpdateBanner, WebBundleProgress } from '../app/AppUpdatePrompt.jsx';
 import AppSuggestBanner from '../app/AppSuggestBanner.jsx';
 import AppSetupPrompt from '../app/AppSetupPrompt.jsx';
@@ -22,8 +22,8 @@ import StoreBuildNotice from '../app/StoreBuildNotice.jsx';
  * inside every single view and conditional return branch.
  *
  * In the Android app and on a phone-sized screen (shared/app/appLayout.js), a page with sections
- * (`navItems`) gets the app's own frame instead (shared/app/AppShell.jsx): a top app bar and a
- * bottom navigation bar, no footer — one design for the mobile website and the app. Inside the
+ * (`navItems`) gets the app's own frame instead (shared/app/AppShell.jsx): a top app bar, the open
+ * group's sections and a bottom navigation bar, no footer — one design for the mobile website and the app. Inside the
  * app it also has the update prompt (shared/app/AppUpdatePrompt.jsx; nothing on the website).
  */
 export default function AppLayout({
@@ -45,7 +45,9 @@ export default function AppLayout({
         {/* One sticky block: the offline bar sits above the app bar instead of under it */}
         <div className="app-top">
           <OfflineBar />
-          <AppTopBar activeTab={activeTab} navItems={navItems} />
+          <AppTopBar activeTab={activeTab} navItems={navItems} onSelect={setActiveTab} />
+          {/* The open group's other sections, one tap away */}
+          <AppSectionStrip activeTab={activeTab} navItems={navItems} onSelect={setActiveTab} />
         </div>
         <DemoBanner />
         {/* On an Android phone's browser: the app is easier and faster */}

@@ -272,4 +272,7 @@ export default {
   'فروش برای پرداخت هزینه': 'Sold to pay an expense',
   'جمع منابع ({sum}) از مبلغ هزینه ({total}) بیشتر است.': 'The sources ({sum}) add up to more than the expense amount ({total}).',
   'بقیه‌ی مبلغ خودکار این‌جا می‌آید.': 'The rest of the amount goes here automatically.',
+  'هنوز حسابی ندارید. با یک لمس حساب «نقد» بسازید؛ بعداً می‌توانید حساب بانکی هم اضافه کنید.': 'You have no account yet. Create a "Cash" account in one tap; you can add a bank account later.',
+  'ساخت حساب «نقد»': 'Create a "Cash" account',
+  'ساخت حساب ناموفق بود.': 'Could not create the account.',
 };

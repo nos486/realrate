@@ -11,7 +11,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { validateExpense } from '../../src/domain/expenseDocument.js';
 import { categoryLinkOf, categoryLinkFields, paymentLinkFields, validateLinkValue, sameLinkValue } from '../../src/domain/categoryLinks.js';
-import { pickCategory, pickCurrency, chosenCurrency, openRow, pickRow } from '../helpers/entryForm.js';
+import { pickCategory, pickCurrency, chosenCurrency, openRow, pickRow, openDetails } from '../helpers/entryForm.js';
 
 const data = vi.hoisted(() => ({
   loans: [
@@ -86,6 +86,7 @@ describe('the expense form', () => {
     data.cheques[0].accountId = 'acc_toman';
     const onSubmit = renderExpense();
     pickCategory('مسکن و اجاره');
+    openDetails();
     tab('چک');
     const cheques = openRow('کدام چک صادره');
     expect(cheques.getByRole('radio', { name: /علی/ })).toBeTruthy();
@@ -118,6 +119,7 @@ describe('the expense form', () => {
     const picker = screen.getByText('قسط کدام وام').closest('.ui-input-group');
     fireEvent.click(within(picker).getByRole('tab', { name: 'وام مسکن' }));
     pickCategory('خوراک و خواربار');
+    openDetails();
     tab('چک');
     pickRow('کدام چک صادره', /علی/);
     tab('حساب یا نقد');

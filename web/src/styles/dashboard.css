@@ -29,6 +29,35 @@
   background: var(--color-primary-soft);
 }
 
+/* «شخصی‌سازی صفحه اصلی»: at the end of the page, out of the way of its content */
+.dash-footer {
+  display: flex;
+  justify-content: center;
+  padding-block: 4px 8px;
+}
+
+.dash-customize {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dash-customize:hover,
+.dash-customize:focus-visible {
+  color: var(--text-primary);
+  background: var(--bg-control-hover);
+}
+
 .dash-hint {
   margin: 0;
   font-size: var(--fs-base);

@@ -170,6 +170,98 @@ html.is-app-layout [role='button']:active {
   color: var(--color-primary-text);
 }
 
+/* The account button: the user's picture, opening the menu of the other sections */
+.app-account-btn {
+  position: relative;
+}
+
+.app-account-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-default);
+}
+
+.app-account-avatar.is-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.app-account-btn .app-badge.is-dot {
+  top: 6px;
+  inset-inline-end: 6px;
+}
+
+/* ── The open group's sections, under the top bar ── */
+.app-section-strip {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(7, 9, 14, 0.86);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(160%) blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.app-section-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.app-section-pill {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-section-pill.is-active {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+
+/* The open section is underlined, like a tab */
+.app-section-pill.is-active::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+}
+
+.app-section-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-negative);
+  color: var(--text-heading);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* ── Bottom navigation ── */
 .app-bottom-nav {
   position: fixed;
@@ -179,7 +271,8 @@ html.is-app-layout [role='button']:active {
   height: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: stretch;
   background: rgba(10, 13, 20, 0.92);
   -webkit-backdrop-filter: saturate(160%) blur(18px);

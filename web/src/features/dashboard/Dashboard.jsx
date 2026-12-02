@@ -1,7 +1,7 @@
 /**
  * Dashboard.jsx — The home page: a grid of widgets the user arranges
  *
- * «شخصی‌سازی» switches to edit mode: widgets are added from the catalog (utils/dashboardLayout.js),
+ * The page opens on its widgets; «شخصی‌سازی صفحه اصلی», at the end of the page, switches to edit mode: widgets are added from the catalog (utils/dashboardLayout.js),
  * dragged (or moved with the arrows), resized, set up and removed; «پایان» saves nothing extra —
  * every change is saved as it is made (useDashboardLayout, an encrypted record). The website and
  * the app frame (the Android app and phones) each keep their own arrangement, and this page edits
@@ -146,34 +146,26 @@ export default function Dashboard({ usdToman = 0, analysis = [], currencies = []
   return (
     <DashboardContext.Provider value={data}>
       <div className={`dash ${isEditing ? 'is-editing' : ''} ${appLayout ? 'is-app' : ''}`}>
-        <div className="dash-toolbar">
-          {isEditing ? (
-            <>
-              <p className="dash-hint">
-                {appLayout ? t('در حال چیدن صفحه اصلی موبایل') : t('در حال چیدن صفحه اصلی وب')}
-              </p>
-              <div className="dash-toolbar-actions">
-                <button type="button" className="btn-primary dash-btn" onClick={() => setPickerOpen(true)}>
-                  <Plus size={16} /> {t('افزودن ویجت')}
-                </button>
-                {isCustomized && (
-                  <button type="button" className="btn-secondary dash-btn" onClick={handleReset}>
-                    <RotateCcw size={16} /> {t('پیش‌فرض')}
-                  </button>
-                )}
-                <button type="button" className="btn-secondary dash-btn" onClick={() => setEditing(false)}>
-                  <Check size={16} /> {t('پایان')}
-                </button>
-              </div>
-            </>
-          ) : (
-            canEdit && (
-              <button type="button" className="btn-secondary dash-btn" onClick={() => setEditing(true)}>
-                <SlidersHorizontal size={16} /> {t('شخصی‌سازی')}
+        {isEditing && (
+          <div className="dash-toolbar">
+            <p className="dash-hint">
+              {appLayout ? t('در حال چیدن صفحه اصلی موبایل') : t('در حال چیدن صفحه اصلی وب')}
+            </p>
+            <div className="dash-toolbar-actions">
+              <button type="button" className="btn-primary dash-btn" onClick={() => setPickerOpen(true)}>
+                <Plus size={16} /> {t('افزودن ویجت')}
               </button>
-            )
-          )}
-        </div>
+              {isCustomized && (
+                <button type="button" className="btn-secondary dash-btn" onClick={handleReset}>
+                  <RotateCcw size={16} /> {t('پیش‌فرض')}
+                </button>
+              )}
+              <button type="button" className="btn-secondary dash-btn" onClick={() => setEditing(false)}>
+                <Check size={16} /> {t('پایان')}
+              </button>
+            </div>
+          </div>
+        )}
 
         {saveError && <p className="dash-error" role="alert">{saveError}</p>}
         {vault.status === 'locked' && <VaultUnlockCard title={t('برای دیدن ویجت‌های مالی، اطلاعات را باز کنید')} />}
@@ -211,6 +203,19 @@ export default function Dashboard({ usdToman = 0, analysis = [], currencies = []
               ))}
             </div>
           </DndContext>
+        )}
+
+        {/* The page opens on its content; arranging it is a quiet choice at the end */}
+        {canEdit && !isEditing && shown.length > 0 && (
+          <div className="dash-footer">
+            <button
+              type="button"
+              className="dash-customize"
+              onClick={() => { setEditing(true); window.scrollTo?.({ top: 0 }); }}
+            >
+              <SlidersHorizontal size={16} /> {t('شخصی‌سازی صفحه اصلی')}
+            </button>
+          </div>
         )}
 
         <WidgetPicker isOpen={pickerOpen} onClose={() => setPickerOpen(false)} widgets={widgets} canSee={canSee} onAdd={handleAdd} />
