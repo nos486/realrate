@@ -7,7 +7,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
-import { pickRow } from '../helpers/entryForm.js';
+import { pickRow, rowValue } from '../helpers/entryForm.js';
 
 const accountsApi = vi.hoisted(() => ({
   saveAccount: vi.fn(async (input) => ({ account: { id: `acc_${input.name}_${input.cardLast4 || input.accountNumber}`, ...input } })),
@@ -99,6 +99,41 @@ describe('the forms ask for an account', () => {
     fireEvent.submit(submit.closest('form'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ accountId: 'acc_ملت_' });
+  });
+
+  it('a new expense already names an account: the amount and the category are enough', async () => {
+    const onSubmit = vi.fn(async () => {});
+    const accounts = [{ id: 'acc_1', name: 'ملت', type: 'bank', currencies: ['IRT'] }, { id: 'acc_2', name: 'نقد', type: 'cash', currencies: ['IRT'] }];
+    render(<ExpenseForm daily accounts={accounts} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(rowValue('پرداخت از')).toMatch(/ملت/);
+    fireEvent.change(document.getElementById('expense-amount'), { target: { value: '5000' } });
+    fireEvent.submit(document.getElementById('expense-amount').closest('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ accountId: 'acc_1', amount: 5000 });
+  });
+
+  it('the account used last comes before the first one; an edit and a bank message keep their own', () => {
+    const accounts = [{ id: 'acc_1', name: 'ملت', type: 'bank', currencies: ['IRT'] }, { id: 'acc_2', name: 'کیف', type: 'cash', currencies: ['IRT'] }];
+    localStorage.setItem('realrate_last_expense_account', 'acc_2');
+    render(<ExpenseForm daily accounts={accounts} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(rowValue('پرداخت از')).toMatch(/کیف/);
+    cleanup();
+    localStorage.clear();
+    render(<ExpenseForm daily accounts={accounts} draft={{ amount: 1000, date: '2026-09-28', source: 'sms' }} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(rowValue('پرداخت از')).toBe('یک حساب انتخاب کنید');
+  });
+
+  it('with no account yet, «نقد» is made in one tap and the expense can be saved', async () => {
+    const onSubmit = vi.fn(async () => {});
+    render(<ExpenseForm daily accounts={[]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    fireEvent.change(document.getElementById('expense-amount'), { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: /ساخت حساب «نقد»/ }));
+    await waitFor(() => expect(accountsApi.saveAccount).toHaveBeenCalled());
+    expect(accountsApi.saveAccount.mock.calls[0][0]).toMatchObject({ name: 'نقد', type: 'cash', currencies: ['IRT'] });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /ساخت حساب «نقد»/ })).toBeNull());
+    fireEvent.submit(document.getElementById('expense-amount').closest('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].accountId).toBe('acc_نقد_undefined');
   });
 
   it('an income is saved into the picked account', async () => {

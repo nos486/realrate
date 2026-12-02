@@ -13,6 +13,7 @@ vi.mock('../../../web/src/components/Header.jsx', () => ({ default: () => <heade
 vi.mock('../../../web/src/components/Footer.jsx', () => ({ default: () => <footer /> }));
 vi.mock('../../../web/src/shared/app/AppShell.jsx', () => ({
   AppTopBar: () => <div className="app-topbar" />,
+  AppSectionStrip: () => <nav className="app-section-strip" />,
   AppBottomNav: () => <nav className="app-bottom-nav" />,
 }));
 vi.mock('../../../web/src/shared/app/AppUpdatePrompt.jsx', () => ({ default: () => null, AppUpdateBanner: () => null, WebBundleProgress: () => null }));

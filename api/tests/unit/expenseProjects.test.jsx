@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 import { summarizeByCategory } from '../../src/domain/expenseDocument.js';
-import { pickCategory, chosenCategory, openRow, pickRow, rowValue } from '../helpers/entryForm.js';
+import { pickCategory, chosenCategory, openRow, pickRow, rowValue, openDetails } from '../helpers/entryForm.js';
 
 vi.mock('../../../web/src/features/loans/context/LoansContext.jsx', () => ({ useOptionalLoans: () => [] }));
 vi.mock('../../../web/src/features/cheques/context/ChequesContext.jsx', () => ({ useOptionalCheques: () => [] }));
@@ -40,6 +40,7 @@ const renderForm = (props) => {
 describe('the expense form\'s «پروژه»', () => {
   it('an everyday expense put in a project keeps its category (archived projects are not offered)', async () => {
     const onSubmit = renderForm({ daily: true });
+    openDetails();
     expect(openRow('پروژه').queryByRole('radio', { name: 'قدیمی' })).toBeNull();
     pickCategory('مسکن و اجاره');
     pickRow('پروژه', 'بازسازی');

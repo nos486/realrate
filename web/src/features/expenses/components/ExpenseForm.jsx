@@ -35,17 +35,19 @@
  * bank credit, loan or asset sold from a portfolio (PaymentSplitEditor.jsx, `payments`); the parts
  * add up to the amount.
  *
- * Laid out as an entry form (shared/form/, the income form's too): the amount first (its currency
- * beside it, in words under it), the category as icon tiles (the last used first), the title, the
- * day («امروز»/«دیروز»/«روز دیگر»), «پرداخت با» — an account or cash, a cheque, or a loan, each
- * with its own picker row — the project, and what is rarely needed (دنگ, tags, the note) folded
- * under «جزئیات بیشتر». A new entry can be saved with «ثبت و بعدی»: the form stays open for the
- * next one, keeping its category, day, account and project.
+ * Laid out as an entry form (shared/form/, the income form's too) that an everyday expense fills
+ * in two steps, the amount and the category: the amount first (its currency beside it, in words
+ * under it), the category as icon tiles (the last used first), the title, the day («امروز»/
+ * «دیروز»/«روز دیگر») and «پرداخت از» as one row that already names an account (the last one used,
+ * else the first; with no account yet, «نقد» is made in one tap). What is asked only now and then
+ * is folded under «جزئیات بیشتر»: «پرداخت با» (a cheque, a loan, several sources), the project,
+ * دنگ, tags and the note — open when any of them is set. A new entry can be saved with «ثبت و
+ * بعدی»: the form stays open for the next one, keeping its category, day, account and project.
  * Mounted only while open, so its state starts from props.
  */
 
 import React, { useState } from 'react';
-import { CircleDashed, Receipt } from 'lucide-react';
+import { Banknote, CircleDashed, Receipt } from 'lucide-react';
 import { t } from '../../../utils/i18n.js';
 import { AlertBanner, FilterPills, Input, Modal, NumericInput } from '../../../shared/ui/index.js';
 import { AmountField, CategoryGrid, DateField, EntryFormActions, MoreDetails, PickerRow, rememberCategory, recentCategories } from '../../../shared/form/index.js';
@@ -75,7 +77,7 @@ import CategoryLinkField from '../../../shared/links/CategoryLinkField.jsx';
 import { linkValueOf, isNewSubscription } from '../../../shared/links/linkValues.js';
 import ChequeLinkPicker from '../../cheques/components/ChequeLinkPicker.jsx';
 import { isLinkComplete } from '../../../utils/portfolioLink.js';
-import { accountsForCurrency } from '../../../utils/accountDocument.js';
+import { accountsForCurrency, accountTypeLabel } from '../../../utils/accountDocument.js';
 import { normalizeCurrency, isForeignCurrency, currencyLabel, currencyRateToday, allowsDecimals } from '../../../utils/currencies.js';
 import { useFxRates } from '../../market/useFxRates.js';
 import { useDayRate } from '../../../shared/currency/useDayRate.js';
@@ -211,7 +213,27 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
   const { made, create: createAccount } = useCreateAccount();
   const [creatingAccount, setCreatingAccount] = useState(false);
   const payAccounts = accountsForCurrency(withMadeAccounts(accounts, made), currency, expense?.accountId);
-  const effectiveAccountId = payAccounts.some((a) => a.id === accountId) ? accountId : '';
+  // A new expense already names an account, so the amount and the category are enough: the one
+  // chosen or used last, else the first that holds its currency. An edit keeps what it has.
+  const [accountCleared, setAccountCleared] = useState(false);
+  // (a draft, read from a bank message, names its own account or none)
+  const startingAccountId = expense || draft || accountCleared ? '' : payAccounts[0]?.id || '';
+  const effectiveAccountId = payAccounts.some((a) => a.id === accountId) ? accountId : startingAccountId;
+  // No account yet: «نقد» is made in one tap, holding the expense's currency
+  const [makingCash, setMakingCash] = useState(false);
+  const makeCashAccount = async () => {
+    setMakingCash(true);
+    setSubmitError('');
+    try {
+      const account = await createAccount({ name: accountTypeLabel('cash'), type: 'cash', currencies: [...new Set(['IRT', currency])] });
+      setFundId('');
+      setAccountId(account.id);
+    } catch (err) {
+      setSubmitError(err.message || t('ساخت حساب ناموفق بود.'));
+    } finally {
+      setMakingCash(false);
+    }
+  };
   // A link chosen fills in what it knows (a new expense only: an edit keeps what was typed)
   const fill = (fields) => {
     if (expense) return;
@@ -380,6 +402,7 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
     ...(accountsEnabled ? [{ value: NEW_ACCOUNT, label: t('+ حساب جدید') }] : []),
   ];
   const payFrom = fund ? `${FUND_PREFIX}${fund.portfolioId}` : effectiveAccountId;
+  const noAccountYet = accountRequired && payAccounts.length === 0;
   const choosePayFrom = (value) => {
     if (value === NEW_ACCOUNT) {
       setCreatingAccount(true);
@@ -388,8 +411,12 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
     const portfolioId = value.startsWith(FUND_PREFIX) ? value.slice(FUND_PREFIX.length) : '';
     setFundId(portfolioId);
     setAccountId(portfolioId ? '' : value);
+    // «نامشخص» or a portfolio chosen: the starting account is not put back
+    setAccountCleared(!value || Boolean(portfolioId));
   };
   const detailsFilled = [
+    ...(paidWith !== 'account' ? [PAY_WITH[paidWith].label] : []),
+    ...(project ? [project.name] : []),
     ...(sharing ? [t('دنگ')] : []),
     ...(projectId && tags.length > 0 ? [t('برچسب')] : []),
     ...(notes.trim() ? [t('یادداشت')] : []),
@@ -467,39 +494,18 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
 
         <DateField label={t('تاریخ هزینه *')} value={dateShamsi} onChange={setDateShamsi} />
 
-        <div className="entry-form-section">
-          {payOptions.length > 1 && (
-            <div className="ui-input-group">
-              <span className="ui-input-label">{t('پرداخت با')}</span>
-              <FilterPills variant="segmented" size="sm" options={payOptions} activeValue={paidWith} onChange={choosePayWith} />
-            </div>
-          )}
-          {paidWith === 'cheque' && (
-            <ChequeLinkPicker side="expense" value={chequeId} onChange={setChequeId} onFill={fill} recordId={expense?.id || ''} />
-          )}
-          {paidWith === 'loan' && (
-            <PickerRow
-              label={t('کدام وام')}
-              value={loanChosen ? loanId : ''}
-              options={fundingLoans.map((l) => ({ value: l.id, label: l.title }))}
-              onChange={setLoanId}
-            >
-              <p className="expense-form-hint">{t('از پول این وام خرج شده؛ در «وام‌ها» جزو خرج‌شده‌ی آن حساب می‌شود.')}</p>
-            </PickerRow>
-          )}
-          {multi && (
-            <PaymentSplitEditor
-              rows={splitRows}
-              onChange={setSplitRows}
-              total={amountNum || 0}
-              accounts={payAccounts}
-              loans={splitLoans}
-              ownLinks={(expense?.payments || []).map((p) => p.soldFrom).filter(Boolean)}
-            />
-          )}
-          {paidWith !== 'cheque' && !multi && (payFromOptions.length > 1 || accountRequired) && (
+        {paidWith !== 'cheque' && !multi && (payFromOptions.length > 1 || accountRequired) && (
+          <div className="entry-form-section">
             <PickerRow label={t('پرداخت از')} value={payFrom} options={payFromOptions} onChange={choosePayFrom} placeholder={accountRequired ? t('یک حساب انتخاب کنید') : t('نامشخص')}>
-              {accountRequired && !effectiveAccountId && (
+              {noAccountYet && (
+                <div className="expense-form-first-account">
+                  <p className="expense-form-hint">{t('هنوز حسابی ندارید. با یک لمس حساب «نقد» بسازید؛ بعداً می‌توانید حساب بانکی هم اضافه کنید.')}</p>
+                  <button type="button" className="btn-secondary" onClick={makeCashAccount} disabled={makingCash} aria-busy={makingCash}>
+                    <Banknote size={16} aria-hidden="true" /> {t('ساخت حساب «نقد»')}
+                  </button>
+                </div>
+              )}
+              {accountRequired && !noAccountYet && !effectiveAccountId && (
                 <p className="expense-form-hint is-warning">{t('هر هزینه باید به یک حساب وصل باشد؛ حسابی را انتخاب کنید یا «حساب جدید» بسازید.')}</p>
               )}
               {fundAsset && loadingFunds && <p className="expense-form-hint">{t('در حال خواندن موجودی {unit} پورتفوها…', { unit })}</p>}
@@ -511,24 +517,56 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
                 </p>
               )}
             </PickerRow>
-          )}
-        </div>
-
-        {projectOptions.length > 0 && (
-          <PickerRow
-            label={t('پروژه')}
-            value={projectId}
-            options={[
-              { value: '', label: t('روزمره (بدون پروژه)') },
-              ...projectOptions.map((p) => ({ value: p.id, label: p.name })),
-            ]}
-            onChange={changeProject}
-          >
-            {project && <p className="expense-form-hint">{t('فقط در جمع همین پروژه حساب می‌شود، نه در جمع ماه و بودجه.')}</p>}
-          </PickerRow>
+          </div>
         )}
 
         <MoreDetails filled={detailsFilled}>
+          <div className="entry-form-section">
+            {payOptions.length > 1 && (
+              <div className="ui-input-group">
+                <span className="ui-input-label">{t('پرداخت با')}</span>
+                <FilterPills variant="segmented" size="sm" options={payOptions} activeValue={paidWith} onChange={choosePayWith} />
+              </div>
+            )}
+            {paidWith === 'cheque' && (
+              <ChequeLinkPicker side="expense" value={chequeId} onChange={setChequeId} onFill={fill} recordId={expense?.id || ''} />
+            )}
+            {paidWith === 'loan' && (
+              <PickerRow
+                label={t('کدام وام')}
+                value={loanChosen ? loanId : ''}
+                options={fundingLoans.map((l) => ({ value: l.id, label: l.title }))}
+                onChange={setLoanId}
+              >
+                <p className="expense-form-hint">{t('از پول این وام خرج شده؛ در «وام‌ها» جزو خرج‌شده‌ی آن حساب می‌شود.')}</p>
+              </PickerRow>
+            )}
+            {multi && (
+              <PaymentSplitEditor
+                rows={splitRows}
+                onChange={setSplitRows}
+                total={amountNum || 0}
+                accounts={payAccounts}
+                loans={splitLoans}
+                ownLinks={(expense?.payments || []).map((p) => p.soldFrom).filter(Boolean)}
+              />
+            )}
+          </div>
+
+          {projectOptions.length > 0 && (
+            <PickerRow
+              label={t('پروژه')}
+              value={projectId}
+              options={[
+                { value: '', label: t('روزمره (بدون پروژه)') },
+                ...projectOptions.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+              onChange={changeProject}
+            >
+              {project && <p className="expense-form-hint">{t('فقط در جمع همین پروژه حساب می‌شود، نه در جمع ماه و بودجه.')}</p>}
+            </PickerRow>
+          )}
+
           {canShare && (
             <div className="ui-input-group">
               <span className="ui-input-label">{t('سهم')}</span>

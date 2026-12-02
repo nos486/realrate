@@ -442,30 +442,31 @@ export function sanitizeWidgets(raw) {
 const preset = (type, extra = {}) => ({ type, ...extra });
 
 /**
- * Every widget, in the order that spreads them evenly: a widget without a column goes under the
- * shortest one at its turn (layoutColumns), so the same list fills 4, 3 or 2 columns, also when
- * some are not shown to the user (no news in English, no bank messages on the website)
+ * The website's start: the few widgets that answer "where does my money stand today", in the order
+ * that spreads them evenly: a widget without a column goes under the shortest one at its turn
+ * (layoutColumns), so the same list fills 4, 3 or 2 columns, also when some are not shown to the
+ * user (no news in English, a section their group does not open). The rest of the catalog is one
+ * tap away in «شخصی‌سازی».
  */
-const EVERYTHING = [
+const ESSENTIALS = [
   // What is due comes first: it is the one thing on the page that asks for something today
-  preset("alerts", { height: 1 }), preset("month", { height: 2 }), preset("rate_list", { height: 2, config: { assetIds: ["USD", "USDT", "ons_gold", "oil_brent"] } }),
-  preset("ai_analysis", { height: 4 }), preset("calendar", { height: 4 }), preset("expenses_latest", { height: 3 }),
-  preset("goals", { height: 1 }), preset("shortcuts", { height: 2 }), preset("news", { height: 3 }),
-  preset("clock"), preset("loans", { height: 2 }),
-  preset("rates", { height: 1 }), preset("plan", { height: 1 }), preset("sms", { height: 1 }),
+  preset("alerts", { height: 1 }), preset("month", { height: 2 }), preset("rates", { height: 1 }),
+  preset("expenses_latest", { height: 2, config: { count: 5 } }), preset("calendar", { height: 2 }),
+  preset("goals", { height: 1 }), preset("news", { height: 3 }), preset("loans", { height: 2 }),
 ];
 
 /**
- * What a user who never arranged the page sees, per screen: every widget on the website, for the
- * user to keep what they want; the app frame (one long column) starts with the essentials
+ * What a user who never arranged the page sees, per screen: the same short, fixed page for
+ * everyone. The app frame (one long column) leads with the month's number, then today's rates,
+ * what is due and the latest expenses.
  */
 export const DEFAULT_DASHBOARD = {
-  wide: EVERYTHING,
-  desktop: EVERYTHING,
-  tablet: EVERYTHING,
+  wide: ESSENTIALS,
+  desktop: ESSENTIALS,
+  tablet: ESSENTIALS,
   mobile: [
-    preset("rates"), preset("month"), preset("sms"), preset("alerts"), preset("plan"),
-    preset("goals"), preset("news"), preset("expenses_latest"),
+    preset("month"), preset("rates"), preset("sms"), preset("alerts"),
+    preset("expenses_latest", { config: { count: 5 } }), preset("goals"), preset("news"), preset("plan"),
   ],
 };
 

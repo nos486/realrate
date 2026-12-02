@@ -111,4 +111,5 @@ export default {
   'تمام‌شده': 'Done',
   'ارتفاع {n} پیکسل': 'Height {n} pixels',
   'میلادی': 'Gregorian',
+  'شخصی‌سازی صفحه اصلی': 'Customize the home page',
 };

@@ -7,6 +7,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { openDetails } from '../helpers/entryForm.js';
 
 vi.mock('../../../web/src/features/loans/context/LoansContext.jsx', () => ({
   useOptionalLoans: () => [{ id: 'loan_1', title: 'وام مسکن', principalAmount: 100_000_000, installmentCount: 12, paidCount: 0 }],
@@ -36,6 +37,7 @@ describe('paying from several sources', () => {
     const onSubmit = vi.fn(async () => {});
     render(<ExpenseForm daily accounts={accounts} onSubmit={onSubmit} onClose={() => {}} />);
     fireEvent.change(document.getElementById('expense-amount'), { target: { value: '90000000' } });
+    openDetails();
     fireEvent.click(screen.getByRole('tab', { name: 'چند منبع' }));
     expect(rows()).toHaveLength(2);
 

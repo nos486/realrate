@@ -10,7 +10,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 import { numberToWords } from '../../../web/src/shared/utils/numberWords.js';
-import { chosenCategory, pickCategory, pickCurrency, openRow, pickRow, rowValue, pickerRow } from '../helpers/entryForm.js';
+import { chosenCategory, pickCategory, pickCurrency, openRow, pickRow, rowValue, pickerRow, openDetails } from '../helpers/entryForm.js';
 
 const data = vi.hoisted(() => ({
   loans: [
@@ -125,6 +125,7 @@ describe('«پرداخت با»', () => {
   it('a loan: picks which one (only those not settled), and is saved with it', async () => {
     const { onSubmit } = renderExpense();
     amount('2000000');
+    openDetails();
     tab('وام');
     const loans = openRow('کدام وام');
     expect(loans.queryByRole('radio', { name: 'وام تمام‌شده' })).toBeNull();

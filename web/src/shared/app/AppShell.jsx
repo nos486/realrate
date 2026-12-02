@@ -1,12 +1,15 @@
 /**
- * AppShell.jsx — The Android app's frame: a top app bar, a bottom navigation bar with a central
- * "+" button, and the sheets they open (shared/app/AppSheet.jsx)
+ * AppShell.jsx — The Android app's frame: a top app bar, a strip of the open group's sections, a
+ * bottom navigation bar with a central "+" button, and the sheets they open (shared/app/AppSheet.jsx)
  *
  * Inside the app it replaces the website's header, side menu and footer (AppLayout.jsx):
- *   bottom bar   خانه · پول · (+) · سرمایه · بیشتر   (groups: shared/app/navGroups.js); a group
- *                with several sections lists them in a sheet like «ثبت سریع», one with one opens it
+ *   top bar      the page's name · alerts · the account button (the menu below)
+ *   strip        the sections of the open group (هزینه‌ها · درآمدها · حساب‌ها …), one tap apart
+ *   bottom bar   خانه · پول · (+) · بازار · دارایی‌ها   (groups: shared/app/navGroups.js); a tap
+ *                always opens a page: the group's first section
  *   +            quick add: an expense, an income, a portfolio asset, the bank messages waiting
- *   بیشتر        the other groups, each with its sections, and the account actions (hide values, lock)
+ *   account menu the other groups with their sections (تعهدات، گزارش‌ها، ابزارها، حساب کاربری) and the
+ *                page actions: refresh, hide values, lock
  * Sections come from the page's own `navItems` (MainPage), so a section a user does not have
  * (a feature not enabled) is simply not there.
  *
@@ -14,11 +17,11 @@
  */
 
 import { intlLocale, t } from '../../utils/i18n.js';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  HandCoins, Wallet, Briefcase, LayoutGrid, Plus, Eye, EyeOff, Lock,
-  MessageSquareText, ChevronLeft, Mic,
+  HandCoins, Wallet, Briefcase, Plus, Eye, EyeOff, Lock, RefreshCw,
+  MessageSquareText, ChevronLeft, Mic, UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../features/auth/index.js';
 import { usePrivacyMode, setPrivacyMode } from '../../hooks/usePrivacyMode.js';
@@ -29,20 +32,12 @@ import { getPendingSms, SMS_INBOX_EVENT } from '../native/smsInbox.js';
 import { tap, impact } from '../native/haptics.js';
 import AppSheet from './AppSheet.jsx';
 import AlertCenterButton from '../alerts/AlertCenter.jsx';
-import PageRefreshButton from '../refresh/PageRefreshButton.jsx';
+import { usePageRefresh } from '../refresh/pageRefresh.js';
 import { APP_PRIVATE_VALUE_TABS } from './privacyTabs.js';
 import AiAssistantOverlay from '../../features/ai/AiAssistantOverlay.jsx';
 import AiHelpModal from '../../features/ai/AiHelpModal.jsx';
 import { useAiAssistant } from '../../features/ai/useAiAssistant.js';
-import { BOTTOM_NAV_GROUPS, NAV_SECTION_CARDS, buildNavGroups, groupOfTab } from './navGroups.js';
-
-/** The bottom bar's three groups: the preferred ones the user has, then the next ones; the rest
- * are under «بیشتر» */
-function bottomGroups(groups) {
-  const tabs = groups.filter((g) => !g.menu);
-  const preferred = BOTTOM_NAV_GROUPS.map((key) => tabs.find((g) => g.key === key)).filter(Boolean);
-  return [...preferred, ...tabs.filter((g) => !preferred.includes(g))].slice(0, 3);
-}
+import { bottomNavGroups, buildNavGroups, groupOfTab } from './navGroups.js';
 
 function usePendingSmsCount() {
   const [count, setCount] = useState(() => getPendingSms().length);
@@ -56,13 +51,42 @@ function usePendingSmsCount() {
 
 const faNum = (n) => Number(n || 0).toLocaleString(intlLocale());
 
-export function AppTopBar({ activeTab, navItems = [] }) {
+/** The account button's face: the user's picture, their initial, or a person for a guest */
+function Avatar({ user, className }) {
+  if (!user) return <span className={`${className} is-fallback`}><UserRound size={18} /></span>;
+  if (user.picture) {
+    return <img src={user.picture} alt="" width="32" height="32" className={className} onError={(e) => { e.target.style.display = 'none'; }} />;
+  }
+  return <span className={`${className} is-fallback`}>{(user.customName || user.name || user.email || 'U')[0]}</span>;
+}
+
+/**
+ * The top bar: the page's name, the alerts and the account button, whose menu holds what the
+ * bottom bar does not (the other groups, the account's pages and the page actions)
+ * @param {{ activeTab: string, navItems?: Array, onSelect?: (tab: string) => void }} props
+ */
+export function AppTopBar({ activeTab, navItems = [], onSelect }) {
   const hideValues = usePrivacyMode();
   const vault = useVault();
   const { user } = useAuth();
+  const pendingSms = usePendingSmsCount();
+  const pageRefresh = usePageRefresh();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
   const canLock = Boolean(user) && vault.status === 'unlocked';
   const current = navItems.find((i) => i.value === activeTab);
   const isHome = activeTab === 'market';
+
+  const groups = buildNavGroups(navItems);
+  const bottom = bottomNavGroups(groups);
+  const menuGroups = groups.filter((g) => !bottom.includes(g));
+  // The waiting bank messages show here only when their section is not under the bottom bar
+  const smsInMenu = menuGroups.includes(groupOfTab(groups, 'sms'));
+  const go = (value) => {
+    tap();
+    setMenuOpen(false);
+    if (value !== activeTab) onSelect?.(value);
+  };
 
   return (
     <header className="app-topbar">
@@ -77,77 +101,137 @@ export function AppTopBar({ activeTab, navItems = [] }) {
         )}
       </h1>
       <div className="app-topbar-actions">
-        <PageRefreshButton className="app-icon-btn" iconSize={20} onPress={tap} />
-        {APP_PRIVATE_VALUE_TABS.includes(activeTab) && (
-          <button
-            type="button"
-            className="app-icon-btn"
-            onClick={() => {
-              tap();
-              setPrivacyMode(!hideValues);
-            }}
-            aria-pressed={hideValues}
-            aria-label={hideValues ? t('نمایش مبالغ') : t('پنهان کردن مبالغ')}
-          >
-            {hideValues ? <Eye size={20} /> : <EyeOff size={20} />}
-          </button>
-        )}
         {user && <AlertCenterButton className="app-icon-btn" iconSize={20} />}
-        {canLock && (
-          <button type="button" className="app-icon-btn" onClick={() => { tap(); lockAll(); }} aria-label={t('قفل کردن اطلاعات رمزنگاری‌شده')}>
-            <Lock size={20} />
-          </button>
-        )}
+        <button
+          type="button"
+          className="app-icon-btn app-account-btn"
+          onClick={() => { tap(); setMenuOpen(true); }}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          aria-label={t('منوی حساب و بخش‌های دیگر')}
+        >
+          <Avatar user={user} className="app-account-avatar" />
+          {smsInMenu && pendingSms > 0 && <span className="app-badge is-dot" aria-label={t('{n} مورد جدید', { n: faNum(pendingSms) })} />}
+        </button>
       </div>
+
+      <AppSheet open={menuOpen} onClose={closeMenu} title={t('منو')}>
+        {user && (
+          <div className="app-more-user">
+            <Avatar user={user} className="app-more-avatar" />
+            <div>
+              <strong>{user.customName || user.name}</strong>
+              <small>{user.email}</small>
+            </div>
+          </div>
+        )}
+        {menuGroups.map((group) => (
+          <div key={group.key} className="app-more-group">
+            <h3 className="app-more-group-title">{t(group.label)}</h3>
+            <SectionTiles items={group.items} activeTab={activeTab} pendingSms={pendingSms} onSelect={go} />
+          </div>
+        ))}
+        <div className="app-sheet-rows">
+          {pageRefresh.available && (
+            <button
+              type="button"
+              className="app-sheet-row"
+              disabled={pageRefresh.refreshing}
+              aria-busy={pageRefresh.refreshing}
+              onClick={() => { tap(); setMenuOpen(false); pageRefresh.refresh(); }}
+            >
+              <RefreshCw size={20} className={pageRefresh.refreshing ? 'is-spinning' : ''} />
+              <span>{t('به‌روزرسانی این صفحه')}</span>
+            </button>
+          )}
+          {user && APP_PRIVATE_VALUE_TABS.includes(activeTab) && (
+            <button type="button" className="app-sheet-row" onClick={() => { tap(); setPrivacyMode(!hideValues); }} aria-pressed={hideValues}>
+              {hideValues ? <Eye size={20} /> : <EyeOff size={20} />}
+              <span>{hideValues ? t('نمایش مبالغ') : t('پنهان کردن مبالغ')}</span>
+            </button>
+          )}
+          {canLock && (
+            <button type="button" className="app-sheet-row" onClick={() => { tap(); setMenuOpen(false); lockAll(); }}>
+              <Lock size={20} />
+              <span>{t('قفل کردن اطلاعات رمزنگاری‌شده')}</span>
+            </button>
+          )}
+        </div>
+      </AppSheet>
     </header>
+  );
+}
+
+/**
+ * The open group's sections as a strip under the top bar (هزینه‌ها · درآمدها · حساب‌ها …): the
+ * way from one section of a group to another. Nothing for a group with one section.
+ * @param {{ activeTab: string, navItems?: Array, onSelect?: (tab: string) => void }} props
+ */
+export function AppSectionStrip({ activeTab, navItems = [], onSelect }) {
+  const pendingSms = usePendingSmsCount();
+  const activeRef = useRef(null);
+  const group = groupOfTab(buildNavGroups(navItems), activeTab);
+  const shown = Boolean(group) && !group.menu && group.items.length > 1;
+
+  // The open section stays in view when the strip is wider than the screen
+  useEffect(() => {
+    if (shown) activeRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [shown, activeTab]);
+
+  if (!shown) return null;
+  return (
+    <nav className="app-section-strip" aria-label={t(group.label)}>
+      {group.items.map((item) => {
+        const active = item.value === activeTab;
+        return (
+          <button
+            key={item.value}
+            ref={active ? activeRef : null}
+            type="button"
+            className={`app-section-pill ${active ? 'is-active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => { tap(); if (!active) onSelect?.(item.value); }}
+          >
+            {item.label}
+            {item.value === 'sms' && pendingSms > 0 && <span className="app-section-count">{faNum(pendingSms)}</span>}
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
 export function AppBottomNav({ activeTab, navItems = [], onSelect }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const hideValues = usePrivacyMode();
-  const vault = useVault();
   const pendingSms = usePendingSmsCount();
   const assistant = useAiAssistant();
-  const [sheet, setSheet] = useState(null); // null | 'add' | 'more' | a group's key
+  const [sheet, setSheet] = useState(null); // null | 'add'
   const closeSheet = useCallback(() => setSheet(null), [setSheet]);
 
   const groups = buildNavGroups(navItems);
-  const bottom = bottomGroups(groups);
-  const moreGroups = groups.filter((g) => !bottom.includes(g));
+  const bottom = bottomNavGroups(groups);
   const activeGroup = groupOfTab(groups, activeTab);
-  const inMore = !bottom.includes(activeGroup);
   const tabs = bottom.map((g) => ({ value: g.key, label: t(g.short || g.label), Icon: g.Icon, group: g }));
-  // The waiting bank messages show on the group that has the SMS page, or on «بیشتر»
   const smsGroup = groupOfTab(groups, 'sms');
-  const smsOnBottom = bottom.includes(smsGroup);
   const has = (value) => navItems.some((i) => i.value === value);
-  const canLock = Boolean(user) && vault.status === 'unlocked';
+  // The «+» sits in the middle of the groups
+  const half = Math.ceil(tabs.length / 2);
 
-  const go = (value) => {
+  // A group opens its first section; the others are on the strip under the top bar
+  const openGroup = (group) => {
     tap();
     setSheet(null);
-    if (value !== activeTab) onSelect?.(value);
+    const first = group.items[0].value;
+    if (first !== activeTab) onSelect?.(first);
   };
-  // A group with several sections lists them (like «ثبت سریع»); with one, it opens it
-  const openGroup = (group) => {
-    if (group.items.length === 1) go(group.items[0].value);
-    else {
-      tap();
-      setListedKey(group.key);
-      setSheet(group.key);
-    }
-  };
-  const sheetGroup = bottom.find((g) => g.key === sheet) || null;
-  // The last group asked about stays in its sheet while the sheet closes
-  const [listedKey, setListedKey] = useState(null);
-  const shownGroup = sheetGroup || bottom.find((g) => g.key === listedKey) || null;
   const open = (path) => {
     tap();
     setSheet(null);
     navigate(appPath(path));
   };
+  const navButton = (tab) => (
+    <NavButton key={tab.value} tab={tab} active={activeGroup === tab.group} badge={smsGroup === tab.group ? pendingSms : 0} onClick={() => openGroup(tab.group)} />
+  );
 
   const quickAdd = [
     has('expenses') && { key: 'expense', label: t('هزینه'), hint: t('خرید، قبض، رفت‌وآمد…'), Icon: HandCoins, tone: 'rose', path: '/expenses?add=expense' },
@@ -158,9 +242,7 @@ export function AppBottomNav({ activeTab, navItems = [], onSelect }) {
   return (
     <>
       <nav className="app-bottom-nav" aria-label={t('بخش‌های اصلی')}>
-        {tabs.slice(0, 2).map((t) => (
-          <NavButton key={t.value} tab={t} active={activeGroup === t.group || sheet === t.value} badge={smsOnBottom && smsGroup === t.group ? pendingSms : 0} onClick={() => openGroup(t.group)} />
-        ))}
+        {tabs.slice(0, half).map(navButton)}
         <div className="app-bottom-nav-center">
           <button
             type="button"
@@ -178,18 +260,7 @@ export function AppBottomNav({ activeTab, navItems = [], onSelect }) {
             <Plus size={26} strokeWidth={2.4} />
           </button>
         </div>
-        {tabs[2] && (
-          <NavButton tab={tabs[2]} active={activeGroup === tabs[2].group || sheet === tabs[2].value} badge={smsOnBottom && smsGroup === tabs[2].group ? pendingSms : 0} onClick={() => openGroup(tabs[2].group)} />
-        )}
-        <NavButton
-          tab={{ value: 'more', label: t('بیشتر'), Icon: LayoutGrid }}
-          active={inMore || sheet === 'more'}
-          badge={smsOnBottom ? 0 : pendingSms}
-          onClick={() => {
-            tap();
-            setSheet('more');
-          }}
-        />
+        {tabs.slice(half).map(navButton)}
       </nav>
 
       <AiAssistantOverlay assistant={assistant} />
@@ -221,70 +292,11 @@ export function AppBottomNav({ activeTab, navItems = [], onSelect }) {
         )}
       </AppSheet>
 
-      <AppSheet open={Boolean(sheetGroup)} onClose={closeSheet} className="app-group-sheet" title={shownGroup ? t(shownGroup.label) : ''}>
-        {shownGroup && (
-          <div className="app-quick-add">
-            {shownGroup.items.map((item) => {
-              const card = NAV_SECTION_CARDS[item.value] || {};
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  className={`app-quick-add-item tone-${card.tone || 'blue'} ${item.value === activeTab ? 'is-active' : ''}`}
-                  aria-current={item.value === activeTab ? 'page' : undefined}
-                  onClick={() => go(item.value)}
-                >
-                  <span className="app-quick-add-icon">{item.icon}</span>
-                  <strong>{item.label}</strong>
-                  {card.hint && <small>{t(card.hint)}</small>}
-                  {item.value === 'sms' && pendingSms > 0 && <span className="app-badge">{faNum(pendingSms)}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </AppSheet>
-
-      <AppSheet open={sheet === 'more'} onClose={closeSheet} title={t('بیشتر')}>
-        {user && (
-          <div className="app-more-user">
-            {user.picture ? (
-              <img src={user.picture} alt="" width="42" height="42" className="app-more-avatar" onError={(e) => { e.target.style.display = 'none'; }} />
-            ) : (
-              <span className="app-more-avatar is-fallback">{(user.customName || user.name || user.email || 'U')[0]}</span>
-            )}
-            <div>
-              <strong>{user.customName || user.name}</strong>
-              <small>{user.email}</small>
-            </div>
-          </div>
-        )}
-        {moreGroups.map((group) => (
-          <div key={group.key} className="app-more-group">
-            <h3 className="app-more-group-title">{t(group.label)}</h3>
-            <SectionTiles items={group.items} activeTab={activeTab} pendingSms={pendingSms} onSelect={go} />
-          </div>
-        ))}
-        {user && (
-          <div className="app-sheet-rows">
-            <button type="button" className="app-sheet-row" onClick={() => { tap(); setPrivacyMode(!hideValues); }} aria-pressed={hideValues}>
-              {hideValues ? <Eye size={20} /> : <EyeOff size={20} />}
-              <span>{hideValues ? t('نمایش مبالغ') : t('پنهان کردن مبالغ')}</span>
-            </button>
-            {canLock && (
-              <button type="button" className="app-sheet-row" onClick={() => { tap(); setSheet(null); lockAll(); }}>
-                <Lock size={20} />
-                <span>{t('قفل کردن اطلاعات رمزنگاری‌شده')}</span>
-              </button>
-            )}
-          </div>
-        )}
-      </AppSheet>
     </>
   );
 }
 
-/** A group's sections as tiles (each part of «بیشتر») */
+/** A group's sections as tiles (each part of the account menu) */
 function SectionTiles({ items, activeTab, pendingSms, onSelect }) {
   return (
     <div className="app-more-grid">
