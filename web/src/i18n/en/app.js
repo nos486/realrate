@@ -184,4 +184,6 @@ export default {
   'این ماه درآمدی ثبت نشده': 'No income recorded this month',
   'این ماه هزینه‌ای ثبت نشده': 'No expense recorded this month',
   '{label} · خارج از جمع': '{label} · not counted',
+  'مانده‌ی {monthLabel}': '{monthLabel} balance',
+  'دخل و خرج {month}': 'Cash flow, {month}',
 };

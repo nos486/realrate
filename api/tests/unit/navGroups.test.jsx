@@ -103,7 +103,7 @@ describe('the app frame', () => {
       const { container } = renderTop('market', onSelect);
       fireEvent.click(container.querySelector('.app-account-btn'));
       const doc = container.ownerDocument;
-      const titles = [...doc.querySelectorAll('.app-more-group-title')].map((n) => n.textContent);
+      const titles = [...doc.querySelectorAll('.app-sheet-rows[role="group"]')].map((n) => n.getAttribute('aria-label'));
       expect(titles).toEqual(['تعهدات', 'گزارش‌ها', 'حساب کاربری']);
       fireEvent.click(screen.getByText('loans'));
       expect(onSelect).toHaveBeenCalledWith('loans');

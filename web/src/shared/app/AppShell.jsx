@@ -125,10 +125,11 @@ export function AppTopBar({ activeTab, navItems = [], onSelect }) {
             </div>
           </div>
         )}
+        {/* One list: every section a row; a group of several is named, a single one needs no title */}
         {menuGroups.map((group) => (
-          <div key={group.key} className="app-more-group">
-            <h3 className="app-more-group-title">{t(group.label)}</h3>
-            <SectionTiles items={group.items} activeTab={activeTab} pendingSms={pendingSms} onSelect={go} />
+          <div key={group.key} className="app-sheet-rows" role="group" aria-label={t(group.label)}>
+            {group.items.length > 1 && <h3 className="app-sheet-rows-title">{t(group.label)}</h3>}
+            <SectionRows items={group.items} activeTab={activeTab} pendingSms={pendingSms} onSelect={go} />
           </div>
         ))}
         <div className="app-sheet-rows">
@@ -296,24 +297,22 @@ export function AppBottomNav({ activeTab, navItems = [], onSelect }) {
   );
 }
 
-/** A group's sections as tiles (each part of the account menu) */
-function SectionTiles({ items, activeTab, pendingSms, onSelect }) {
-  return (
-    <div className="app-more-grid">
-      {items.map((item) => (
-        <button
-          key={item.value}
-          type="button"
-          className={`app-more-tile ${item.value === activeTab ? 'is-active' : ''}`}
-          onClick={() => onSelect(item.value)}
-        >
-          <span className="app-more-tile-icon">{item.icon}</span>
-          <span>{item.label}</span>
-          {item.value === 'sms' && pendingSms > 0 && <span className="app-badge">{faNum(pendingSms)}</span>}
-        </button>
-      ))}
-    </div>
-  );
+/** A group's sections as rows (each part of the account menu) */
+function SectionRows({ items, activeTab, pendingSms, onSelect }) {
+  return items.map((item) => (
+    <button
+      key={item.value}
+      type="button"
+      className={`app-sheet-row ${item.value === activeTab ? 'is-highlight' : ''}`}
+      aria-current={item.value === activeTab ? 'page' : undefined}
+      onClick={() => onSelect(item.value)}
+    >
+      {item.icon}
+      <span>{item.label}</span>
+      {item.value === 'sms' && pendingSms > 0 && <span className="app-badge">{faNum(pendingSms)}</span>}
+      <ChevronLeft size={18} className="app-sheet-row-chevron" aria-hidden="true" />
+    </button>
+  ));
 }
 
 function NavButton({ tab, active, onClick, badge = 0 }) {

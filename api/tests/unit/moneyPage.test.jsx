@@ -69,12 +69,12 @@ describe('the page', () => {
     data.expenses = expenses;
     data.incomes = incomes;
     const { container, onOpenTab } = renderPage();
-    expect(container.querySelectorAll('.money-row')).toHaveLength(4);
-    expect(container.querySelector('.money-totals-net')).not.toBeNull();
+    expect(container.querySelectorAll('.row-card')).toHaveLength(4);
+    expect(container.querySelector('.incomes-summary-card.is-primary')).not.toBeNull();
     fireEvent.click(screen.getAllByText('حقوق')[0]);
     expect(onOpenTab).toHaveBeenCalledWith('incomes');
     fireEvent.click(screen.getByRole('tab', { name: 'هزینه' }));
-    expect(container.querySelectorAll('.money-row')).toHaveLength(3);
+    expect(container.querySelectorAll('.row-card')).toHaveLength(3);
     fireEvent.click(screen.getByText('نان'));
     expect(onOpenTab).toHaveBeenCalledWith('expenses');
   });
@@ -82,7 +82,7 @@ describe('the page', () => {
   it('with only one side, shows no net and no filter', () => {
     data.expenses = expenses;
     const { container } = renderPage({ kinds: ['expense'] });
-    expect(container.querySelector('.money-totals-net')).toBeNull();
+    expect(container.querySelector('.incomes-summary-card.is-primary')).toBeNull();
     expect(screen.queryByRole('tab', { name: 'درآمد' })).toBeNull();
   });
 
