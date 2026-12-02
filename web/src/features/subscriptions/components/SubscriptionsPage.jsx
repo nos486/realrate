@@ -155,7 +155,8 @@ export default function SubscriptionsPage() {
   }
 
   const hasAny = subscriptions.length > 0;
-  const sidebar = (
+  // The summary is of the subscriptions: with none yet, the page is its empty state alone
+  const sidebar = hasAny && (
     <>
       <SubscriptionSummary totals={totals} monthLabel={monthLabel} nearest={nearest} rates={{ usdToman, ...fx }} hideValues={hideValues} />
       {donutItems.length > 0 && <DonutChart title={t('ماهانه به تفکیک دسته')} items={donutItems} centerLabel={t('جمع ماهانه')} masked={hideValues} />}

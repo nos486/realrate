@@ -1,0 +1,139 @@
+/*
+ * dues.css — The two pages that gather sections into one list: «سررسیدها» (what is owed, in the
+ * order of its days: features/dues/DuesPage.jsx) and, below, «دخل و خرج»
+ *
+ * The rows are the app's row cards (row-card.css); this file only adds the line of totals on top
+ * and the titles between the groups.
+ */
+
+.dues-summary {
+  margin: 0 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+
+.dues-summary strong {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.dues-group + .dues-group {
+  margin-top: 20px;
+}
+
+.dues-group-title {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dues-group-title small {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.dues-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dues-empty-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── «دخل و خرج»: the month's incomes and expenses in one list (features/money/MoneyPage.jsx) ── */
+.money-totals {
+  margin: 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.money-totals div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.money-totals dt {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.money-totals dd {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.money-totals-net dd {
+  font-size: var(--fs-2xl);
+  color: var(--color-brand);
+}
+
+.money-totals-net small {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.money-day {
+  margin-top: 16px;
+}
+
+.money-day-title {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.money-day-title small {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+.money-day-list {
+  gap: 0;
+}
+
+.money-day-list li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.money-row {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.money-row.is-excluded {
+  opacity: 0.65;
+}
+
+.money-row-amount.is-in {
+  color: var(--color-positive-text);
+}

@@ -370,7 +370,8 @@ export default function LoansPage({ initialLoanId = null }) {
 
       {/* Two Column Split: Right (Loans List, Grouped by Bank), Left (Overview Summary) */}
       <SplitPageLayout
-        sidebar={
+        // The summary is of the loans: with none yet, the page is its empty state alone
+        sidebar={loans.length === 0 ? null : (
           <div className="portfolio-overview-grid">
 
             {/* Card 1: Total Remaining Debt */}
@@ -440,7 +441,7 @@ export default function LoansPage({ initialLoanId = null }) {
               <div className="stat-sub">{t('مجموع اصل {n} وام ثبت‌شده', { n: loans.length.toLocaleString(intlLocale()) })}</div>
             </div>
           </div>
-        }
+        )}
       >
         {/* The bank groups are cards of their own: no card around them */}
         <div className="portfolio-table-card is-plain">

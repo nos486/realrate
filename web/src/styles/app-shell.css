@@ -1361,6 +1361,69 @@ html.is-app-layout .budget-grid .ui-input-label {
   align-self: stretch;
 }
 
+/* ── A calmer page: one quiet surface per block instead of a frame around everything. A color
+   says something (money in, money out, overdue) in the number or the badge, not in the card's
+   edge, so the headline totals lose their tinted frames here. ── */
+.app-layout.has-app-shell .ui-mini-card,
+.app-layout.has-app-shell .expense-side-card,
+.app-layout.has-app-shell .portfolio-table-card:not(.is-plain),
+.app-layout.has-app-shell .portfolio-stat-card,
+.app-layout.has-app-shell .app-home-card,
+.app-layout.has-app-shell .row-card:not(.tone-positive):not(.tone-warning):not(.tone-negative) {
+  border-color: transparent;
+}
+
+.app-layout.has-app-shell .incomes-summary-card.is-primary {
+  border-color: transparent;
+  background: var(--bg-surface-elevated);
+}
+
+/* Room between the blocks does the separating the frames did */
+.app-layout.has-app-shell .incomes-page-container .portfolio-layout-split {
+  gap: 16px;
+}
+
+/* The month in one line under its total; a tap opens the cards (shared/flow/FlowCards.jsx) */
+.flow-summary-toggle {
+  min-height: 44px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.flow-summary-line {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.flow-summary-more {
+  margin-inline-start: auto;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  white-space: nowrap;
+}
+
+.flow-summary-chevron {
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+  transition: transform 0.2s var(--app-ease);
+}
+
+.flow-summary-toggle[aria-expanded='true'] .flow-summary-chevron {
+  transform: rotate(180deg);
+}
+
 /* ── «اپ اندروید» suggestion on Android browsers (shared/app/AppSuggestBanner.jsx) ── */
 .app-suggest-banner {
   position: relative;

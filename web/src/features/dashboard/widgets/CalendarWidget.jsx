@@ -28,6 +28,7 @@ import { useOptionalSubscriptions } from '../../subscriptions/context/Subscripti
 import { useGoals } from '../../goals/hooks/useGoals.js';
 import { useGoalProgress } from '../../goals/hooks/useGoalProgress.js';
 import { calendarEvents } from '../calendarEvents.js';
+import { EVENT_KINDS as KINDS, kindLabel, stateLabel, toneOf } from '../eventLabels.js';
 import { moneyText } from '../dashboardFormat.js';
 import WidgetCard from '../WidgetCard.jsx';
 
@@ -36,14 +37,6 @@ const WEEKDAYS = [t('ش'), t('ی'), t('د'), t('س'), t('چ'), t('پ'), t('ج')]
 const DAY_MS = 86_400_000;
 /** How far ahead the agenda looks */
 const AGENDA_DAYS = 60;
-
-/** What each kind of event is called and where it opens */
-const KINDS = {
-  loan: { label: t('قسط وام'), path: (e) => `/loans/${e.recordId}` },
-  cheque: { label: t('سررسید چک'), path: () => '/cheques' },
-  subscription: { label: t('تمدید اشتراک'), path: () => '/subscriptions' },
-  goal: { label: t('تاریخ هدف'), path: () => '/goals' },
-};
 
 /** The base currency's code (amounts in it are the user's tomans) */
 const BASE = 'IRT';
@@ -57,9 +50,6 @@ const amountText = (event, hidden) => {
 
 /** The marker of an event: its kind's colour, or grey once it is finished */
 const markerOf = (event) => (event.state === 'done' ? 'done' : event.kind);
-
-/** What a kind's event is for the user: a payment, or money coming in (a received cheque) */
-const toneOf = (event) => (event.kind === 'cheque' && event.direction === 'received' ? 'in' : event.kind === 'goal' ? 'goal' : 'out');
 
 /** Gregorian dates are always written in Latin letters, whatever the page's language */
 const GREGORIAN = { UTC: { timeZone: 'UTC' } };
@@ -82,12 +72,6 @@ const dayLabel = (n) => n.toLocaleString(intlLocale(), { useGrouping: false });
 /** The Shamsi day of the month of a Gregorian day (YYYY-MM-DD) */
 const shamsiDayOf = (iso) => gregorianToJalali(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), Number(iso.slice(8, 10))).jd;
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
-
-/** What a kind of event is called; a cheque also says which way the money goes */
-const kindLabel = (event) => (event.kind === 'cheque' ? (event.direction === 'received' ? t('چک دریافتی') : t('چک پرداختی')) : KINDS[event.kind].label);
-
-/** Where an event stands, when it is behind: finished, or still owed after its day */
-const stateLabel = (event) => (event.state === 'done' ? t('تمام‌شده') : event.state === 'overdue' ? t('عقب‌افتاده') : '');
 
 /** One event as a row that opens its record */
 function EventRow({ event, onOpen, hidden, right = '' }) {

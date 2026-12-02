@@ -30,6 +30,8 @@ export const SPA_ROUTES = [
   { path: '/incomes', splat: true },
   { path: '/cheques', splat: true },
   { path: '/subscriptions', splat: true },
+  { path: '/dues', splat: true },
+  { path: '/cashflow', splat: true },
   { path: '/goals', splat: true },
   { path: '/expenses', splat: true },
   { path: '/projects', splat: true },
