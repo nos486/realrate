@@ -267,6 +267,22 @@ export const BANK_SMS_TEMPLATES = [
         direction: 'sign',
         pattern: re(String.raw`^بانک خاورمیانه\n(?<account>\d[\d/*]{4,30})\n(?<amount>${P.amount})\n(?<date>${P.date})\s(?<time>${P.time})\nمانده\s?:?\s?(?<balance>${P.balance})(?:\n(?<desc>[^\n]+))?$`), // i18n-ignore
       },
+      {
+        // بانک خاورمیانه
+        // انتقال از اینترنت بانک از کارت 0808
+        // +5,000,000
+        // 838/000115456
+        // مانده 5,373,165
+        // 09/10
+        // 16:43
+        // (a transfer: what it was comes first, the amount before the account, the balance before
+        // the date; the card named in the first line is the other side's, so it stays in the
+        // description)
+        id: 'khavarmianeh-transfer',
+        unit: 'rial',
+        direction: 'sign',
+        pattern: re(String.raw`^بانک خاورمیانه\n(?<desc>[^\d\n+-][^\n]*)\n(?<amount>${P.amount})\n(?<account>\d[\d/*]{4,30})\nمانده\s?:?\s?(?<balance>${P.balance})\n(?<date>${P.date})\s(?<time>${P.time})$`), // i18n-ignore
+      },
     ],
   },
   {

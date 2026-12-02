@@ -201,6 +201,13 @@ const SAMPLES = [
     expect: { templateId: 'khavarmianeh-balance', direction: 'credit', amount: 20000000, balance: 20853636.5, date: '2026-09-30', time: '15:57', description: '' },
   },
   {
+    bank: 'khavarmianeh',
+    // A transfer in: the description first, the amount before the account, the balance before the date
+    options: { sender: 'KH M BANK', today: new Date(2026, 11, 2) },
+    text: 'بانک خاورمیانه\nانتقال از اینترنت بانک از کارت 0808\n+5,000,000\n838/000115456\nمانده 5,373,165\n09/10\n16:43',
+    expect: { templateId: 'khavarmianeh-transfer', direction: 'credit', amount: 500000, balance: 537316.5, account: '838000115456', accountLast4: '5456', cardLast4: '', date: '2026-12-01', time: '16:43', description: 'انتقال از اینترنت بانک از کارت 0808' },
+  },
+  {
     bank: 'post',
     options: { sender: 'POSTBANK', today: LATER },
     // A loan installment payment; the facility number is blank
