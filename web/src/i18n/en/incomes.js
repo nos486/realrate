@@ -18,7 +18,6 @@ export default {
   ارز: 'Currency',
   'تاریخ دریافت': 'Date received',
   یادداشت: 'Note',
-  'دریافت خروجی اکسل / CSV از درآمدها': 'Export incomes to Excel / CSV',
   'ردیف {n}': 'Row {n}',
   درآمد: "Income",
   // table

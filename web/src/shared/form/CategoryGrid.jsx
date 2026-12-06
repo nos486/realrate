@@ -2,6 +2,9 @@
  * CategoryGrid.jsx — An entry form's category as a grid of icon tiles: the ones used last first,
  * a few at once and «همه‌ی دسته‌ها» for the rest, instead of a wall of pills
  *
+ * Someone new sees two rows, to find their way around; once a few categories have been used the
+ * grid is one row (the ones they use, then «همه‌ی دسته‌ها»), and the form is shorter.
+ *
  * The order is fixed when the form opens (a tile never moves under the finger); the chosen one is
  * always in view. What was used last is remembered per kind on this device only
  * (recentCategories.js, a convenience — never a record). `kind` names the list (expense, income,
@@ -13,8 +16,12 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { recentCategories, RECENT_LIMIT } from './recentCategories.js';
 
-/** How many tiles show before «همه‌ی دسته‌ها» */
+/** How many tiles show before «همه‌ی دسته‌ها»: two rows for someone new, one once they have habits */
 export const COLLAPSED_TILES = 8;
+export const COLLAPSED_TILES_FAMILIAR = 4;
+
+/** How many recent categories make someone familiar with the list */
+const FAMILIAR_AFTER = 3;
 
 /** The options, the recent ones first (each kept once, in the user's order otherwise) */
 function ordered(options, kind) {
@@ -33,13 +40,14 @@ function ordered(options, kind) {
  */
 export default function CategoryGrid({ kind, options, value, onChange, onManage, label = t('دسته‌بندی') }) {
   const [order] = useState(() => ordered(options, kind).map((o) => o.value));
+  const [collapsedTiles] = useState(() => (recentCategories(kind).length >= FAMILIAR_AFTER ? COLLAPSED_TILES_FAMILIAR : COLLAPSED_TILES));
   const [expanded, setExpanded] = useState(false);
   // Categories added since it opened (the manager) go last
   const byValue = new Map(options.map((o) => [o.value, o]));
   const all = [...order.filter((v) => byValue.has(v)), ...options.map((o) => o.value).filter((v) => !order.includes(v))]
     .map((v) => byValue.get(v));
-  const fits = all.length <= COLLAPSED_TILES;
-  let shown = expanded || fits ? all : all.slice(0, COLLAPSED_TILES - 1);
+  const fits = all.length <= collapsedTiles;
+  let shown = expanded || fits ? all : all.slice(0, collapsedTiles - 1);
   // The chosen one is always in view
   if (!shown.some((o) => o.value === value)) {
     const chosen = byValue.get(value);

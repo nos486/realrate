@@ -1,7 +1,7 @@
 /* ── Expenses (features/expenses) ───────────────────────────────────────────── */
 
-/* The headline total is money going out: the negative tone, not the incomes' green */
-.expenses-page .incomes-summary-card.is-primary {
+/* The headline total turns to the negative tone only once the month is over its budget */
+.expenses-page .incomes-summary-card.is-primary.is-over-budget {
   border-color: var(--color-negative-border);
   background: var(--color-negative-soft);
 }

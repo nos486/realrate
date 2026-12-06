@@ -190,6 +190,21 @@
   gap: 10px;
 }
 
+/* An entry form's footer: what is still missing, above its buttons */
+.entry-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.entry-form-missing {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+
 .modal-actions-right {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { t } from '../../../utils/i18n.js';
 import { GenericCsvImportButton } from '../../../shared/ui/index.js';
 import { parseInputNumber } from '../../portfolio/utils/holdingHelpers.js';
@@ -6,7 +6,7 @@ import { DEFAULT_INCOME_CATEGORY, LEGACY_CATEGORY_LABELS } from '../constants/in
 import { listCategories } from '../../../shared/categories/categoryStore.js';
 import { BASE_CURRENCY, CURRENCIES } from '../../../utils/currencies.js';
 
-// Column headers must mirror IncomeCsvExportButton.jsx exactly so the exported file round-trips;
+// Column headers must mirror utils/incomeCsv.js exactly so the exported file round-trips;
 // an older file's «مبلغ (تومان)» (no currency column) is read as tomans. A file exported in the
 // other language is read too (its Persian headers stay accepted)
 const HEADERS = {
@@ -50,7 +50,8 @@ function parseIncomeRow(row, headerIndex, i) {
   return { status: 'ok', name: title, data: { title, category, amount, currency, incomeDate, notes } };
 }
 
-export default function IncomeCsvImportButton({ saveIncome, onImported, disabled = false }) {
+/** showButton false: started from a menu through the ref's `open()` */
+const IncomeCsvImportButton = forwardRef(function IncomeCsvImportButton({ saveIncome, onImported, disabled = false, showButton = true }, ref) {
   return (
     <GenericCsvImportButton
       parseRow={parseIncomeRow}
@@ -59,6 +60,10 @@ export default function IncomeCsvImportButton({ saveIncome, onImported, disabled
       onFinished={onImported}
       itemLabel={t('درآمد')}
       disabled={disabled}
+      showButton={showButton}
+      ref={ref}
     />
   );
-}
+});
+
+export default IncomeCsvImportButton;

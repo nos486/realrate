@@ -356,14 +356,17 @@ export default function LoansPage({ initialLoanId = null }) {
           <>
             <LoanCsvExportButton loans={loans} disabled={loans.length === 0} />
             <LoanCsvImportButton addLoan={addLoan} disabled={readOnly} />
-            <Button
-              icon={<Plus size={16} />}
-              onClick={handleOpenAddModal}
-              disabled={readOnly}
-              title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
-            >
-              {t('افزودن وام جدید')}
-            </Button>
+            {/* An empty list offers its first one in its own place: one button, not two */}
+            {(loadingLoans || Boolean(error) || loans.length > 0) && (
+              <Button
+                icon={<Plus size={16} />}
+                onClick={handleOpenAddModal}
+                disabled={readOnly}
+                title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
+              >
+                {t('افزودن وام جدید')}
+              </Button>
+            )}
           </>
         }
       />

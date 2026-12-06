@@ -210,4 +210,6 @@ export default {
   'گرفتن و بازگرداندن نسخه‌ی پشتیبان': 'Make and restore a backup',
   'خروج و حذف حساب': 'Sign out and delete account',
   'خروج از این دستگاه یا حذف همیشگی حساب': 'Sign out of this device or delete the account for good',
+  'برای ثبت، موارد ستاره‌دار را پر کنید.': 'Fill in the starred fields to save.',
+  'مدیریت دسته‌ها': 'Manage categories',
 };

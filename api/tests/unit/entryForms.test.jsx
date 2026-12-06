@@ -85,6 +85,12 @@ describe('the category tiles', () => {
     expect(shown()).toHaveLength(12);
   });
 
+  it('fit one row once a few have been used', () => {
+    ['c3', 'c2', 'c1'].forEach((c) => rememberCategory('expense', c));
+    render(<CategoryGrid kind="expense" options={options} value="c1" onChange={() => {}} />);
+    expect(shown()).toEqual(['دسته 1', 'دسته 2', 'دسته 3']);
+  });
+
   it('keep the chosen one in view', () => {
     render(<CategoryGrid kind="expense" options={options} value="c11" onChange={() => {}} />);
     expect(shown()).toContain('دسته 11');
@@ -169,6 +175,9 @@ describe('«ثبت و بعدی»', () => {
     const { onSubmit, onClose } = renderExpense();
     pickCategory('رفت‌وآمد و سوخت');
     pickRow('پرداخت از', 'ملت');
+    // With a category the title is optional: under «جزئیات بیشتر»
+    expect(document.getElementById('expense-title')).toBeNull();
+    openDetails();
     fireEvent.change(document.getElementById('expense-title'), { target: { value: 'بنزین' } });
     amount('300000');
     fireEvent.click(screen.getByRole('button', { name: 'ثبت و بعدی' }));

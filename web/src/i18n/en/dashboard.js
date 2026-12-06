@@ -112,4 +112,5 @@ export default {
   'ارتفاع {n} پیکسل': 'Height {n} pixels',
   'میلادی': 'Gregorian',
   'شخصی‌سازی صفحه اصلی': 'Customize the home page',
+  'هنوز خرجی ثبت نشده': 'No spending recorded yet',
 };

@@ -146,7 +146,10 @@ export default function MonthWidget({ widget }) {
       )}
       </div>
       <div className="app-home-hero-value">
-        {loading ? <Skeleton width="60%" height={36} radius={10} /> : <>{money(spent)} <small>{t('تومان')}</small></>}
+        {loading ? <Skeleton width="60%" height={36} radius={10} />
+          // A month with nothing in it says so: a lone «۰» reads as a dot in Persian digits
+          : counted.expenses.length === 0 ? <span className="app-home-hero-empty">{t('هنوز خرجی ثبت نشده')}</span>
+          : <>{money(spent)} <small>{t('تومان')}</small></>}
       </div>
       {showBreakdown && !loading && loanSpent > 0 && (
         <div className="app-home-hero-breakdown">

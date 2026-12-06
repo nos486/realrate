@@ -60,11 +60,17 @@ export default function ActionMenu({
       const below = window.innerHeight - r.bottom;
       const up = below < menuHeight + 12 && r.top > below;
       const rtl = getComputedStyle(trigger).direction === 'rtl';
+      // It opens toward the page's end from the button, or the other way when that would leave
+      // the screen (a button at the start of a toolbar)
+      const menuWidth = menuRef.current?.offsetWidth || 0;
+      const edge = 8;
+      const flip = rtl ? r.left + menuWidth > window.innerWidth - edge : r.right - menuWidth < edge;
+      const fromLeft = rtl !== flip;
       setPlace({
         top: up ? 'auto' : r.bottom + gap,
         bottom: up ? window.innerHeight - r.top + gap : 'auto',
-        left: rtl ? r.left : 'auto',
-        right: rtl ? 'auto' : window.innerWidth - r.right,
+        left: fromLeft ? Math.max(edge, r.left) : 'auto',
+        right: fromLeft ? 'auto' : Math.max(edge, window.innerWidth - r.right),
         direction: rtl ? 'rtl' : 'ltr',
       });
     };
