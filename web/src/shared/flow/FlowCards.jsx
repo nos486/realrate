@@ -54,11 +54,15 @@ const pct = (v) => t('{sign}{count}٪', { sign: v > 0 ? '+' : '', count: v.toLoc
  * @param {{ kind: 'income'|'expense', monthLabel: string, total: number, count: number,
  *   previousTotal: number, previousCount: number, current: boolean, days: number,
  *   top: { label: string, total: number }|null, hideValues?: boolean, totalFooter?: React.ReactNode,
- *   dollar?: object|null, periodStart?: string|null }} props - dollar: the month in dollars
- *   (FlowDollarCard); periodStart: the day a salary month began (Gregorian), written in the total's card
+ *   dollar?: object|null, periodStart?: string|null, budget?: number }} props - dollar: the month in dollars
+ *   (FlowDollarCard); periodStart: the day a salary month began (Gregorian), written in the total's card;
+ *   budget: the month's spending cap, if any
  */
-export function FlowMonthCards({ kind, monthLabel, total, count, previousTotal, previousCount, current, days, top, hideValues = false, totalFooter = null, dollar = null, today = null, periodStart = null }) {
+export function FlowMonthCards({ kind, monthLabel, total, count, previousTotal, previousCount, current, days, top, hideValues = false, totalFooter = null, dollar = null, today = null, periodStart = null, budget = 0 }) {
   const k = KIND[kind];
+  // Spending is not an alarm by itself: the total turns red only once it is over the month's budget
+  const overBudget = kind === 'expense' && budget > 0 && total > budget;
+  const totalColor = kind === 'expense' ? (overBudget ? k.color : 'default') : k.color;
   const money = (v) => formatAmountMasked(v, hideValues);
   const change = previousTotal > 0 ? ((total - previousTotal) / previousTotal) * 100 : null;
   // More income is good news, more spending isn't
@@ -75,8 +79,8 @@ export function FlowMonthCards({ kind, monthLabel, total, count, previousTotal, 
       title={t('جمع {monthLabel}', { monthLabel })}
       value={money(total)}
       unit={t('تومان')}
-      color={k.color}
-      className="incomes-summary-card is-primary"
+      color={totalColor}
+      className={`incomes-summary-card is-primary${overBudget ? ' is-over-budget' : ''}`}
       footer={periodStart || totalFooter ? <>{periodStart && <span>{t('شروع: {date}', { date: formatShamsiDisplay(`${periodStart}T00:00:00`) })}</span>}{totalFooter}</> : null}
     />
   );

@@ -739,6 +739,13 @@ html.is-app-layout .site-footer {
   color: var(--text-secondary);
 }
 
+.app-home-hero-empty {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: normal;
+}
+
 .app-home-hero-breakdown {
   display: flex;
   justify-content: space-between;
@@ -1255,15 +1262,23 @@ html.is-app-layout .modal-actions-pinned > div {
   gap: 10px;
 }
 
+html.is-app-layout .modal-actions-pinned > div.entry-form-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
 html.is-app-layout .modal-actions-pinned > button,
-html.is-app-layout .modal-actions-pinned > div > button {
+html.is-app-layout .modal-actions-pinned > div > button,
+html.is-app-layout .entry-form-actions .modal-actions > button {
   flex: 1 1 0;
   min-width: 0 !important;
   min-height: 48px;
 }
 
 html.is-app-layout .modal-actions-pinned > button:last-child,
-html.is-app-layout .modal-actions-pinned > div > button:last-child {
+html.is-app-layout .modal-actions-pinned > div > button:last-child,
+html.is-app-layout .entry-form-actions .modal-actions > button:last-child {
   flex-grow: 1.6;
 }
 

@@ -414,7 +414,22 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
     // «نامشخص» or a portfolio chosen: the starting account is not put back
     setAccountCleared(!value || Boolean(portfolioId));
   };
+  // The title: in the form's body while it is needed (no category, or a new subscription is named
+  // after it), else under «جزئیات بیشتر»
+  const titleInBody = !category || creatingSubscription;
+  const titleField = (
+    <Input
+      id="expense-title"
+      label={category ? t('عنوان (اختیاری)') : t('عنوان هزینه *')}
+      placeholder={category ? t('خالی: «{label}»', { label: getExpenseCategory(category).label }) : t('مثلاً: خرید کاشی، دستمزد نقاش')}
+      value={title}
+      onChange={(e) => setTitle(e.target.value)}
+      maxLength={EXPENSE_LIMITS.titleLength}
+      required={!category}
+    />
+  );
   const detailsFilled = [
+    ...(!titleInBody && title.trim() ? [t('عنوان')] : []),
     ...(paidWith !== 'account' ? [PAY_WITH[paidWith].label] : []),
     ...(project ? [project.name] : []),
     ...(sharing ? [t('دنگ')] : []),
@@ -436,6 +451,7 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
         <EntryFormActions
           submitLabel={expense ? t('ذخیره تغییرات') : t('ثبت هزینه')}
           valid={isValid}
+          missing={!(amountNum > 0) ? t('مبلغ را وارد کنید.') : accountRequired && !effectiveAccountId ? t('حساب پرداخت را انتخاب کنید.') : null}
           submitting={submitting}
           onCancel={onClose}
           onNext={expense || draft ? null : () => handleSubmit(null, true)}
@@ -482,15 +498,7 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
           />
         )}
 
-        <Input
-          id="expense-title"
-          label={category ? t('عنوان (اختیاری)') : t('عنوان هزینه *')}
-          placeholder={category ? t('خالی: «{label}»', { label: getExpenseCategory(category).label }) : t('مثلاً: خرید کاشی، دستمزد نقاش')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={EXPENSE_LIMITS.titleLength}
-          required={!category}
-        />
+        {titleInBody && titleField}
 
         <DateField label={t('تاریخ هزینه *')} value={dateShamsi} onChange={setDateShamsi} />
 
@@ -521,6 +529,7 @@ export default function ExpenseForm({ group = null, daily = false, projects = []
         )}
 
         <MoreDetails filled={detailsFilled}>
+          {!titleInBody && titleField}
           <div className="entry-form-section">
             {payOptions.length > 1 && (
               <div className="ui-input-group">

@@ -1,8 +1,7 @@
 import { t } from '../../utils/i18n.js';
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
-import { buildCsvContent, downloadCsvFile, safeFilenamePart } from '../utils/csv.js';
-import { todayIso } from '../utils/dates.js';
+import { exportCsv } from '../utils/csv.js';
 
 /**
  * GenericCsvExportButton — feature-agnostic "export to CSV" icon button.
@@ -29,22 +28,12 @@ export default function GenericCsvExportButton({
   const [loading, setLoading] = useState(false);
 
   const handleExport = async () => {
-    let list = items;
-    if (loadItems) {
-      setLoading(true);
-      try {
-        list = await loadItems();
-      } catch {
-        list = [];
-      } finally {
-        setLoading(false);
-      }
+    setLoading(true);
+    try {
+      await exportCsv({ items, loadItems, headers, mapRow, fileBaseName });
+    } finally {
+      setLoading(false);
     }
-    if (!list || list.length === 0) return;
-    const rows = list.map(mapRow);
-    const content = buildCsvContent(headers, rows);
-    const dateStr = todayIso();
-    await downloadCsvFile(`${safeFilenamePart(fileBaseName)}-${dateStr}.csv`, content).catch((err) => console.warn('Saving the CSV failed:', err));
   };
 
   return (

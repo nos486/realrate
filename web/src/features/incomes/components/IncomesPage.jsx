@@ -13,8 +13,8 @@
  */
 
 import { intlLocale, t } from '../../../utils/i18n.js';
-import React, { useState, useMemo } from 'react';
-import { Wallet, Plus, Tags, Eye, EyeOff } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Wallet, Plus, Tags, Eye, EyeOff, Download, Upload, MoreHorizontal } from 'lucide-react';
 import { useIncomes } from '../hooks/useIncomes.js';
 import { usePricing } from '../../market/index.js';
 import { useUsdAt } from '../../market/dailyHistory.js';
@@ -22,11 +22,12 @@ import { summarizeDollarValues } from '../../../utils/dollarValue.js';
 import { incomeDollarValue, incomeInToman } from '../../../utils/incomeDocument.js';
 import { useFxRates } from '../../market/useFxRates.js';
 import { usePrivacyMode } from '../../../hooks/usePrivacyMode.js';
-import { LoadErrorBanner, Button, EmptyState, FeaturePageHeader, IconButton, Pagination, SearchBar, SplitPageLayout } from '../../../shared/ui/index.js';
+import { ActionMenu, LoadErrorBanner, Button, EmptyState, FeaturePageHeader, IconButton, Pagination, SearchBar, SplitPageLayout } from '../../../shared/ui/index.js';
 import DonutChart from '../../../shared/ui/DonutChart.jsx';
 import IncomeForm from './IncomeForm.jsx';
 import IncomesTable from './IncomesTable.jsx';
-import IncomeCsvExportButton from './IncomeCsvExportButton.jsx';
+import { incomeCsvExport } from '../utils/incomeCsv.js';
+import { exportCsv } from '../../../shared/utils/csv.js';
 import IncomeCsvImportButton from './IncomeCsvImportButton.jsx';
 import { getIncomeCategory } from '../constants/incomeCategories.js';
 import { useCategories } from '../../../shared/categories/useCategories.js';
@@ -90,6 +91,8 @@ export default function IncomesPage() {
   const exclusionKey = categories.filter((c) => c.excluded).map((c) => c.value).join(',');
   const [showExcluded, setShowExcluded] = useShowExcluded('income');
   const [managingCategories, setManagingCategories] = useState(false);
+  // The CSV import, started from the tools menu
+  const importRef = useRef(null);
   const hideValues = usePrivacyMode();
   const today = todayIso();
   const salary = useSalaryMonths();
@@ -275,7 +278,6 @@ export default function IncomesPage() {
               className="incomes-search"
             />
           )}
-          <IconButton icon={<Tags size={15} />} label={t('دسته‌ها')} onClick={() => setManagingCategories(true)} disabled={readOnly} />
           {split.excluded.length > 0 && (
             <IconButton
                     icon={showExcluded ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -287,16 +289,29 @@ export default function IncomesPage() {
                     onClick={() => setShowExcluded(!showExcluded)}
                   />
           )}
-          <IncomeCsvExportButton loadIncomes={loadAllIncomes} />
-          <IncomeCsvImportButton saveIncome={saveIncome} onImported={fetchIncomes} disabled={readOnly} />
-          <Button
-            icon={<Plus size={16} />}
-            onClick={() => openForm()}
-            disabled={readOnly}
-            title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
-          >
-            {t('ثبت درآمد')}
-          </Button>
+          {/* The page's less frequent tools, named, behind one button */}
+          <ActionMenu
+            label={t('گزینه‌های بیشتر')}
+            trigger={<MoreHorizontal size={16} />}
+            triggerClassName="ui-icon-btn"
+            items={[
+              !readOnly && { key: 'categories', label: t('مدیریت دسته‌ها'), icon: <Tags size={16} />, onClick: () => setManagingCategories(true) },
+              { key: 'export', label: t('خروجی CSV'), icon: <Download size={16} />, onClick: () => exportCsv(incomeCsvExport(loadAllIncomes)) },
+              !readOnly && { key: 'import', label: t('درون‌ریزی از فایل CSV'), icon: <Upload size={16} />, onClick: () => importRef.current?.open() },
+            ]}
+          />
+          <IncomeCsvImportButton ref={importRef} showButton={false} saveIncome={saveIncome} onImported={fetchIncomes} disabled={readOnly} />
+          {/* An empty list offers its first one in its own place: one button, not two */}
+          {(loadingIncomes || scoped.length > 0) && (
+            <Button
+              icon={<Plus size={16} />}
+              onClick={() => openForm()}
+              disabled={readOnly}
+              title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
+            >
+              {t('ثبت درآمد')}
+            </Button>
+          )}
         </div>
       </div>
 

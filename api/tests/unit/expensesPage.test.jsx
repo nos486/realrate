@@ -153,7 +153,9 @@ describe('ExpensesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /ثبت هزینه/ }));
     expect(screen.getByText('ثبت هزینه روزمره')).toBeTruthy();
-    expect(screen.getByText('عنوان (اختیاری)')).toBeTruthy();
+    // A category is chosen: the optional title waits under «جزئیات بیشتر»
+    expect(screen.queryByText('عنوان (اختیاری)')).toBeNull();
+    expect(screen.getByText('جزئیات بیشتر')).toBeTruthy();
   });
 
   it('shows today\'s total in «هزینه‌های روزانه», without the categories left out of the totals', async () => {

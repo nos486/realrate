@@ -5,6 +5,7 @@
  */
 
 import { saveTextFile } from './fileExport.js';
+import { todayIso } from './dates.js';
 
 /** RFC4180-ish CSV parser: handles quoted fields, "" escaped quotes, and embedded newlines/commas. */
 export function parseCsvText(text) {
@@ -101,4 +102,24 @@ export function downloadCsvFile(filename, content) {
 /** Sanitizes an arbitrary string into a safe CSV filename fragment. */
 export function safeFilenamePart(name, fallback = 'export') {
   return (name || fallback).replace(/[^a-zA-Z0-9_؀-ۿ-]/g, '_'); // i18n-ignore
+}
+
+/**
+ * Build the CSV of a list and save it (the button's action, also offered from a menu)
+ * @param {{ items?: object[], loadItems?: () => Promise<object[]>, headers: string[],
+ *   mapRow: (item: object) => any[], fileBaseName: string }} options
+ * @returns {Promise<void>} nothing is saved for an empty list
+ */
+export async function exportCsv({ items = [], loadItems, headers, mapRow, fileBaseName }) {
+  let list = items;
+  if (loadItems) {
+    try {
+      list = await loadItems();
+    } catch {
+      list = [];
+    }
+  }
+  if (!list || list.length === 0) return;
+  const content = buildCsvContent(headers, list.map(mapRow));
+  await downloadCsvFile(`${safeFilenamePart(fileBaseName)}-${todayIso()}.csv`, content).catch((err) => console.warn('Saving the CSV failed:', err));
 }

@@ -22,12 +22,13 @@
 import { intlLocale, t } from '../../../utils/i18n.js';
 import { useOptionalLoans } from '../../loans/context/LoansContext.jsx';
 import { expenseCsvHeaders, expenseCsvRow } from '../utils/expenseCsv.js';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useUsdAt } from '../../market/dailyHistory.js';
 import { useFxRates } from '../../market/useFxRates.js';
 import { formatCurrencyAmounts } from '../../../utils/currencies.js';
-import { Plus, Coins, Tags, Target, HandCoins, Eye, EyeOff, FolderInput, X } from 'lucide-react';
-import { LoadErrorBanner, Button, EmptyState, GenericCsvExportButton, IconButton, Pagination, SearchBar, SplitPageLayout } from '../../../shared/ui/index.js';
+import { Plus, Coins, Tags, Target, HandCoins, Eye, EyeOff, FolderInput, X, Download, Upload, MoreHorizontal } from 'lucide-react';
+import { ActionMenu, LoadErrorBanner, Button, EmptyState, IconButton, Pagination, SearchBar, SplitPageLayout } from '../../../shared/ui/index.js';
+import { exportCsv } from '../../../shared/utils/csv.js';
 import DonutChart from '../../../shared/ui/DonutChart.jsx';
 import { useFeedback } from '../../../shared/ui/FeedbackProvider.jsx';
 import { SkeletonRows } from '../../../shared/ui/Skeleton.jsx';
@@ -98,6 +99,8 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
   const [reimburse, setReimburse] = useState(null); // a shared expense whose «دریافتی‌ها» are open
   const [sharesOpen, setSharesOpen] = useState(false);
   // Picked expenses (ids, kept across the list's pages) and the ones being moved to a project
+  // The CSV import, started from the tools menu
+  const importRef = useRef(null);
   const [selected, setSelected] = useState(() => new Set());
   const [moving, setMoving] = useState(null); // null | string[]
   // The app's "+" button: /expenses?add=expense (this view shows only once the vault is open)
@@ -267,6 +270,7 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
         totalFooter={Object.keys(summary.unpriced).length > 0 && <span>{t('{amount} بدون نرخ حساب نشده', { amount: formatCurrencyAmounts(summary.unpriced) })}</span>}
         dollar={dollar}
         today={todaySummary && { total: todaySummary.totalToman, count: todaySummary.count }}
+        budget={budgets.total || 0}
       />
       {donutItems.length > 0 && (
         <DonutChart title={t('تفکیک دسته‌ها')} items={donutItems} centerLabel={t('جمع ماه')} masked={hideValues} />
@@ -368,7 +372,6 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
                     className="incomes-search"
                   />
                 )}
-                <IconButton icon={<Tags size={15} />} label={t('دسته‌ها')} onClick={() => setManagingCategories(true)} disabled={readOnly} />
                 {hiddenCount > 0 && (
                   <IconButton
                     icon={showExcluded ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -380,22 +383,40 @@ export default function DailyExpensesView({ usdToman = 0, hideValues = false }) 
                     onClick={() => setShowExcluded(!showExcluded)}
                   />
                 )}
-                <GenericCsvExportButton
-                  items={listed}
-                  headers={CSV_HEADERS}
-                  fileBaseName={`${t('هزینه‌های-روزمره')}-${formatShamsiMonth(month.jy, month.jm)}`}
-                  disabled={listed.length === 0}
-                  mapRow={(e) => expenseCsvRow(e, { withCategory: true, accountById, loanById })}
+                {/* The page's less frequent tools, named, behind one button */}
+                <ActionMenu
+                  label={t('گزینه‌های بیشتر')}
+                  trigger={<MoreHorizontal size={16} />}
+                  triggerClassName="ui-icon-btn"
+                  items={[
+                    !readOnly && { key: 'categories', label: t('مدیریت دسته‌ها'), icon: <Tags size={16} />, onClick: () => setManagingCategories(true) },
+                    {
+                      key: 'export',
+                      label: t('خروجی CSV'),
+                      icon: <Download size={16} />,
+                      disabled: listed.length === 0,
+                      onClick: () => exportCsv({
+                        items: listed,
+                        headers: CSV_HEADERS,
+                        fileBaseName: `${t('هزینه‌های-روزمره')}-${formatShamsiMonth(month.jy, month.jm)}`,
+                        mapRow: (e) => expenseCsvRow(e, { withCategory: true, accountById, loanById }),
+                      }),
+                    },
+                    !readOnly && { key: 'import', label: t('درون‌ریزی از فایل CSV'), icon: <Upload size={16} />, onClick: () => importRef.current?.open() },
+                  ]}
                 />
-                <ExpenseCsvImportButton saveExpense={saveExpense} accounts={accounts} onImported={fetchMonth} disabled={readOnly} />
-                <Button
-                  icon={<Plus size={16} />}
-                  onClick={() => setForm({ expense: null })}
-                  disabled={readOnly}
-                  title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
-                >
-                  {t('ثبت هزینه')}
-                </Button>
+                <ExpenseCsvImportButton ref={importRef} showButton={false} saveExpense={saveExpense} accounts={accounts} onImported={fetchMonth} disabled={readOnly} />
+                {/* An empty list offers its first one in its own place: one button, not two */}
+                {(loading || expenses.length > 0) && (
+                  <Button
+                    icon={<Plus size={16} />}
+                    onClick={() => setForm({ expense: null })}
+                    disabled={readOnly}
+                    title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
+                  >
+                    {t('ثبت هزینه')}
+                  </Button>
+                )}
               </div>
             </div>
 

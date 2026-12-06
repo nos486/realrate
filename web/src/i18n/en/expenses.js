@@ -7,8 +7,6 @@ export default {
   // shared/flow/SalaryMonthBar (salary months)
   'ماه حقوقی': 'Salary month',
   'ماه تقویمی': 'Calendar month',
-  حقوقی: 'Salary',
-  تقویمی: 'Calendar',
   'شروع: {date}': 'Starts {date}',
   'روزهای حقوق': 'Salary days',
   'روزهای دریافت حقوق': 'Salary days',
@@ -275,4 +273,7 @@ export default {
   'هنوز حسابی ندارید. با یک لمس حساب «نقد» بسازید؛ بعداً می‌توانید حساب بانکی هم اضافه کنید.': 'You have no account yet. Create a "Cash" account in one tap; you can add a bank account later.',
   'ساخت حساب «نقد»': 'Create a "Cash" account',
   'ساخت حساب ناموفق بود.': 'Could not create the account.',
+  'مبلغ را وارد کنید.': 'Enter the amount.',
+  'حساب پرداخت را انتخاب کنید.': 'Choose the account it was paid from.',
+  'ماه را از روزی که حقوق می‌گیرید شروع کنید': 'Start the month on the day you get paid',
 };

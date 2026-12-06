@@ -1,5 +1,5 @@
 import { intlLocale, t } from '../../utils/i18n.js';
-import React, { useState, useRef } from 'react';
+import React, { forwardRef, useImperativeHandle, useState, useRef } from 'react';
 import { Upload, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { parseCsvText } from '../utils/csv.js';
@@ -15,14 +15,17 @@ import { parseCsvText } from '../utils/csv.js';
  * @param {string} itemLabel - e.g. "قلم" | "وام" | "درآمد", used in preview/progress copy
  * @param {() => void} [onFinished] - after the last row (e.g. reload the list once)
  * @param {boolean} [disabled]
+ * @param {boolean} [showButton] - false: no button of its own; a menu starts the flow through the
+ *   ref's `open()` (the preview and progress still show here)
  */
-export default function GenericCsvImportButton({
+const GenericCsvImportButton = forwardRef(function GenericCsvImportButton({
   parseRow,
   onImportRow,
   itemLabel = t('قلم'),
   onFinished,
   disabled = false,
-}) {
+  showButton = true,
+}, ref) {
   const fileInputRef = useRef(null);
   const [step, setStep] = useState(null); // null | 'preview' | 'importing' | 'done'
   const [parsedRows, setParsedRows] = useState([]);
@@ -31,6 +34,7 @@ export default function GenericCsvImportButton({
   const [result, setResult] = useState({ success: 0, failed: 0, failedNames: [] });
 
   const handleButtonClick = () => fileInputRef.current?.click();
+  useImperativeHandle(ref, () => ({ open: handleButtonClick }), []);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -110,7 +114,7 @@ export default function GenericCsvImportButton({
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
-      <button
+      {showButton && <button
         type="button"
         className="btn-import-csv icon-only"
         onClick={handleButtonClick}
@@ -119,7 +123,7 @@ export default function GenericCsvImportButton({
         disabled={disabled}
       >
         <Upload size={15} strokeWidth={2} />
-      </button>
+      </button>}
 
       <Modal
         isOpen={step !== null}
@@ -222,4 +226,6 @@ export default function GenericCsvImportButton({
       </Modal>
     </>
   );
-}
+});
+
+export default GenericCsvImportButton;

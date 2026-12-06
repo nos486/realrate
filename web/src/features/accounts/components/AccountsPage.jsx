@@ -251,14 +251,17 @@ export default function AccountsPage() {
                 {t('انتقال بین حساب‌ها')}
               </Button>
             )}
-            <Button
-              icon={<Plus size={16} />}
-              onClick={() => setForm({ account: null })}
-              disabled={readOnly}
-              title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
-            >
-              {t('حساب جدید')}
-            </Button>
+            {/* An empty list offers its first one in its own place: one button, not two */}
+            {(loading || accounts.length > 0) && (
+              <Button
+                icon={<Plus size={16} />}
+                onClick={() => setForm({ account: null })}
+                disabled={readOnly}
+                title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
+              >
+                {t('حساب جدید')}
+              </Button>
+            )}
           </>
         }
       />

@@ -5,7 +5,7 @@
  * an unknown category is «سایر» among the everyday expenses and none in a project.
  */
 
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { t } from '../../../utils/i18n.js';
 import { GenericCsvImportButton } from '../../../shared/ui/index.js';
 import { listCategories } from '../../../shared/categories/categoryStore.js';
@@ -14,10 +14,10 @@ import { parseExpenseCsvRow } from '../utils/expenseCsv.js';
 
 /**
  * @param {{ saveExpense: (input: object) => Promise<object>, groupId?: string, accounts?: object[],
- *   onImported?: () => void, disabled?: boolean }} props — groupId: a project's ('' or none: the
- *   everyday expenses)
+ *   onImported?: () => void, disabled?: boolean, showButton?: boolean }} props — groupId: a project's
+ *   ('' or none: the everyday expenses); showButton false: started from a menu through the ref's `open()`
  */
-export default function ExpenseCsvImportButton({ saveExpense, groupId = '', accounts = [], onImported, disabled = false }) {
+const ExpenseCsvImportButton = forwardRef(function ExpenseCsvImportButton({ saveExpense, groupId = '', accounts = [], onImported, disabled = false, showButton = true }, ref) {
   const parseRow = (row, headerIndex, rowIndex) => {
     const categories = new Map(listCategories('expense', { includeHidden: true }).map((c) => [c.label, c.value]));
     const accountIds = new Map(accounts.map((a) => [accountLabel(a), a.id]));
@@ -33,6 +33,10 @@ export default function ExpenseCsvImportButton({ saveExpense, groupId = '', acco
       onFinished={onImported}
       itemLabel={t('هزینه')}
       disabled={disabled}
+      showButton={showButton}
+      ref={ref}
     />
   );
-}
+});
+
+export default ExpenseCsvImportButton;

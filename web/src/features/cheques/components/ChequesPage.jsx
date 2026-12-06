@@ -166,14 +166,17 @@ export default function ChequesPage() {
               disabled={readOnly}
             />
             <ChequeCsvExportButton cheques={cheques} disabled={!hasCheques} />
-            <Button
-              icon={<Plus size={16} />}
-              onClick={() => setFormState({ cheque: null })}
-              disabled={readOnly}
-              title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
-            >
-              {t('ثبت چک')}
-            </Button>
+            {/* An empty list offers its first one in its own place: one button, not two */}
+            {(loadingCheques || hasCheques) && (
+              <Button
+                icon={<Plus size={16} />}
+                onClick={() => setFormState({ cheque: null })}
+                disabled={readOnly}
+                title={readOnly ? t('در نسخه دمو غیرفعال است') : undefined}
+              >
+                {t('ثبت چک')}
+              </Button>
+            )}
           </>
         }
       />
