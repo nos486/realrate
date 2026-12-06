@@ -741,7 +741,7 @@ html.is-app-layout .site-footer {
 
 .app-home-hero-empty {
   font-size: var(--fs-md);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-muted);
   letter-spacing: normal;
 }
