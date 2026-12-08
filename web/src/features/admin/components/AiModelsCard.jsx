@@ -4,14 +4,15 @@
  * and the daily analysis)
  *
  * Both lists come from the server (config/voiceEngines.js, config/aiModels.js). The choice is stored
- * on the server and applies to everyone at once.
+ * on the server and applies to everyone at once. «بررسی اتصال Claude» sends one tiny request from the
+ * API Worker to Anthropic and shows what Anthropic answered, as it is, to copy when something is wrong.
  */
 
 import React, { useEffect, useState } from 'react';
-import { Save, Cpu } from 'lucide-react';
+import { Save, Cpu, PlugZap } from 'lucide-react';
 import { Button } from '../../../shared/ui/index.js';
 import { useFeedback } from '../../../shared/ui/FeedbackProvider.jsx';
-import { getAiSettings, saveAiSettings } from '../api/adminApi.js';
+import { getAiSettings, saveAiSettings, checkClaude } from '../api/adminApi.js';
 import { AdminCard } from './AdminPage.jsx';
 
 export default function AiModelsCard() {
@@ -19,6 +20,20 @@ export default function AiModelsCard() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ voiceEngine: '', newsModel: '', newsDailyCalls: '' });
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [check, setCheck] = useState(null);
+
+  const handleCheck = async () => {
+    setChecking(true);
+    setCheck(null);
+    try {
+      setCheck(await checkClaude());
+    } catch (err) {
+      setCheck({ ok: false, status: err.status || 0, message: err.message || 'درخواست بررسی ناموفق بود.' });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   useEffect(() => {
     getAiSettings()
@@ -79,6 +94,20 @@ export default function AiModelsCard() {
       <Button type="submit" size="sm" icon={<Save size={14} />} loading={saving} disabled={!dirty}>
         ذخیره مدل‌ها
       </Button>
+      <div className="ui-input-group">
+        <Button type="button" size="sm" variant="secondary" icon={<PlugZap size={14} />} loading={checking} onClick={handleCheck}>
+          بررسی اتصال Claude
+        </Button>
+        <span className="ui-input-hint">یک درخواست کوچک از ورکر API به Anthropic می‌فرستد و جواب را همان‌طور که هست نشان می‌دهد.</span>
+        {check && (
+          <output aria-live="polite" className="ui-input-hint">
+            <strong>{check.ok ? '✅ اتصال برقرار است' : '❌ اتصال برقرار نشد'}</strong>
+            <pre dir="ltr" style={{ whiteSpace: 'pre-wrap', userSelect: 'all', textAlign: 'start' }}>
+              {JSON.stringify(check, null, 2)}
+            </pre>
+          </output>
+        )}
+      </div>
     </AdminCard>
   );
 }
