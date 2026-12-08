@@ -265,3 +265,8 @@ export async function getAiSettings() {
 export async function saveAiSettings(patch) {
   return httpClient.put('/api/admin/ai-settings', patch);
 }
+
+/** One tiny request from the API Worker to Anthropic: what Anthropic answered, and where the Worker ran */
+export async function checkClaude() {
+  return httpClient.post('/api/admin/ai-settings/check-claude', {});
+}

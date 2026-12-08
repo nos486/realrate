@@ -74,3 +74,35 @@ export async function claudeAskText(apiKey, modelId, req) {
   if (!text) throw new ClaudeError(`پاسخی برنگشت (${message.stop_reason || "empty"}).`);
   return text;
 }
+
+/**
+ * Check that this Worker can reach Anthropic with the key: one tiny request to the cheapest model.
+ * Answers what Anthropic said, as it said it (status, error type and message, request id), for the
+ * admin to read; never the key itself.
+ * @param {string} apiKey
+ * @param {string} modelId
+ * @returns {Promise<{ ok: boolean, status: number, model: string, durationMs: number, errorType?: string, message?: string, requestId?: string, answer?: string }>}
+ */
+export async function claudeCheck(apiKey, modelId) {
+  const start = Date.now();
+  const client = new Anthropic({ apiKey, timeout: 20000, maxRetries: 0 });
+  try {
+    const { data: message, request_id: requestId } = await client.messages
+      .create({ model: modelId, max_tokens: 64, messages: [{ role: "user", content: "Reply with: ok" }], output_config: { effort: "low" } })
+      .withResponse();
+    const answer = (message.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").slice(0, 100);
+    return { ok: true, status: 200, model: modelId, durationMs: Date.now() - start, requestId: requestId || "", answer };
+  } catch (err) {
+    const base = { ok: false, model: modelId, durationMs: Date.now() - start };
+    if (err instanceof Anthropic.APIError && err.status) {
+      return {
+        ...base,
+        status: err.status,
+        errorType: String(err.error?.error?.type || err.error?.type || ""),
+        message: String(err.error?.error?.message || err.message || "").slice(0, 500),
+        requestId: err.requestID || "",
+      };
+    }
+    return { ...base, status: 0, errorType: err?.name || "Error", message: String(err?.message || err).slice(0, 500) };
+  }
+}

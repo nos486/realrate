@@ -14,7 +14,7 @@ vi.mock('../../src/lib/auth.js', () => ({
 import { getAuthenticatedUser } from '../../src/lib/auth.js';
 import { loadAiSettings, saveAiSettings } from '../../src/services/ai/aiSettings.service.js';
 import { resolveNewsModel } from '../../src/services/news/newsModel.js';
-import { handleAdminGetAiSettings, handleAdminSaveAiSettings } from '../../src/handlers/aiSettingsRoutes.js';
+import { handleAdminGetAiSettings, handleAdminSaveAiSettings, handleAdminCheckClaude } from '../../src/handlers/aiSettingsRoutes.js';
 import { NEWS_AI_MODEL } from '../../src/config/news.config.js';
 import { newsModelFallbackOrder } from '../../src/config/aiModels.js';
 
@@ -169,5 +169,43 @@ describe('/api/admin/ai-settings', () => {
     expect(got.newsModels[0].id).toBe('claude-haiku-5-5');
     expect(got.newsModels.map((m) => m.id)).toEqual(expect.arrayContaining(['claude-sonnet-5-5', 'claude-opus-5-5']));
     expect(got.voiceEngines.map((e) => e.id)).toContain('cf-whisper-turbo-claude-haiku-5-5');
+  });
+});
+
+describe('/api/admin/ai-settings/check-claude', () => {
+  const post = () => new Request('https://api.realrate.ir/api/admin/ai-settings/check-claude', { method: 'POST' });
+  const json = (body, status, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+  it('is admin only', async () => {
+    getAuthenticatedUser.mockResolvedValue({ id: 'u1', role: 'user' });
+    await expect(handleAdminCheckClaude(post(), { ...makeEnv(), ANTHROPIC_API_KEY: 'akey' })).rejects.toThrow();
+  });
+
+  it('says when the key is not set on the Worker, without calling Anthropic', async () => {
+    getAuthenticatedUser.mockResolvedValue({ id: 'a1', role: 'admin' });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const body = await (await handleAdminCheckClaude(post(), makeEnv())).json();
+    expect(body).toMatchObject({ ok: false, keySet: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows Anthropic's own error as it is, never the key", async () => {
+    getAuthenticatedUser.mockResolvedValue({ id: 'a1', role: 'admin' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({ type: 'error', error: { type: 'forbidden', message: 'Request not allowed' } }, 403, { 'request-id': 'req_1' })));
+    const res = await handleAdminCheckClaude(post(), { ...makeEnv(), ANTHROPIC_API_KEY: 'sk-secret-value' });
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ ok: false, keySet: true, status: 403, errorType: 'forbidden', message: 'Request not allowed', requestId: 'req_1', model: 'claude-haiku-5-5' });
+    expect(text).not.toContain('sk-secret-value');
+  });
+
+  it('answers ok when Anthropic replies', async () => {
+    getAuthenticatedUser.mockResolvedValue({ id: 'a1', role: 'admin' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 },
+    }, 200, { 'request-id': 'req_2' })));
+    const body = await (await handleAdminCheckClaude(post(), { ...makeEnv(), ANTHROPIC_API_KEY: 'akey' })).json();
+    expect(body).toMatchObject({ ok: true, status: 200, answer: 'ok', requestId: 'req_2' });
   });
 });
