@@ -3,7 +3,9 @@
  * news, and the daily analysis)
  *
  * `workers` runs on Workers AI (the `AI` binding), `gemini` on Google Gemini (the same key as the voice
- * features, config/ai.config.js). The first row is the default, used until the admin picks another
+ * features, config/ai.config.js), `claude` on Anthropic Claude (the ANTHROPIC_API_KEY secret, same
+ * file). A model whose key is not set is skipped. The first row is the default: Claude Haiku, the
+ * cheapest Claude, since screening and translating posts is light work; used until the admin picks another
  * (admin → تنظیمات سایت → مدل‌های هوش مصنوعی). When the chosen model fails (deprecated, down, over
  * capacity) the rest are tried in this order (services/news/newsModel.js). Shared with the web app
  * through a symlink. Workers AI ids come from the catalog, which retires models: a retired one
@@ -14,7 +16,16 @@
  * a costlier model than needed. Rows without a price (billed elsewhere) come after the priced ones.
  */
 
+import { CLAUDE_MODELS } from "./claudeModels.js";
+
+/**
+ * A Claude row: its id is the model id. `fallback: false` keeps a costly model out of the fallback
+ * order: it runs only when the admin picks it.
+ */
+const claude = (m, extra = {}) => ({ id: m.id, label: m.label, kind: "claude", model: m.id, price: m.price, ...extra });
+
 export const NEWS_MODEL_CHOICES = [
+  claude(CLAUDE_MODELS.haiku),
   // `reasoning`: the model reasons first and takes `reasoning_effort` (the others get no such option)
   { id: "glm-5.3", label: "GLM 5.3 (Workers AI)", kind: "workers", model: "@cf/zai-org/glm-5.3", reasoning: true, price: { input: 1.4, output: 4.4 } },
   { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash (Workers AI)", kind: "workers", model: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", reasoning: true, price: { input: 0.3, output: 1.2 } },
@@ -23,13 +34,16 @@ export const NEWS_MODEL_CHOICES = [
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", kind: "gemini", model: "gemini-3.5-flash-lite" },
   { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash", kind: "gemini", model: "gemini-3.5-flash" },
   { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", kind: "gemini", model: "gemini-3.6-flash" },
+  claude(CLAUDE_MODELS.sonnet, { fallback: false }),
+  claude(CLAUDE_MODELS.opus, { fallback: false }),
 ];
 
 export const DEFAULT_NEWS_MODEL_CHOICE = NEWS_MODEL_CHOICES[0].id;
 
 /**
  * The order the models are tried in: the chosen one, then the others cheapest first (by input
- * price, the bulk of the news section's tokens, then output), the unpriced ones last in list order
+ * price, the bulk of the news section's tokens, then output), the unpriced ones last in list order;
+ * a row marked `fallback: false` only ever runs as the chosen one
  * @param {string} firstId - the chosen model's id
  * @returns {Array<object>}
  */
@@ -37,7 +51,7 @@ export function newsModelFallbackOrder(firstId) {
   const first = newsModelChoiceById(firstId) || NEWS_MODEL_CHOICES[0];
   const cost = (c) => (c.price ? [c.price.input, c.price.output] : [Infinity, Infinity]);
   const rest = NEWS_MODEL_CHOICES
-    .filter((c) => c.id !== first.id)
+    .filter((c) => c.id !== first.id && c.fallback !== false)
     .map((c, i) => ({ c, i }))
     .sort((a, b) => cost(a.c)[0] - cost(b.c)[0] || cost(a.c)[1] - cost(b.c)[1] || a.i - b.i)
     .map(({ c }) => c);

@@ -1,15 +1,17 @@
 /**
  * newsModel.js — Ask the news section's model, the one the admin chose (config/aiModels.js)
  *
- * The prompts are built once; this sends them to Workers AI (with the model's own options) or to Gemini
- * as text. The chosen model is asked first; when it fails the other available ones are tried in turn,
+ * The prompts are built once; this sends them to Workers AI (with the model's own options), or as text to
+ * Gemini or Claude (at low effort: screening and translating posts is light work). A model whose key is
+ * not set is left out. The chosen model is asked first; when it fails the other available ones are tried in turn,
  * and only when all fail does the error go up.
  */
 
-import { GEMINI_API_KEY_SECRET } from "../../config/ai.config.js";
+import { GEMINI_API_KEY_SECRET, ANTHROPIC_API_KEY_SECRET } from "../../config/ai.config.js";
 import { newsModelChoiceById, newsModelFallbackOrder, DEFAULT_NEWS_MODEL_CHOICE } from "../../config/aiModels.js";
 import { loadAiSettings } from "../ai/aiSettings.service.js";
 import { geminiAskText } from "../ai/gemini.js";
+import { claudeAskText } from "../ai/claude.js";
 import { logger } from "../../lib/logger.js";
 import { askWorkersAi, hasWorkersAi } from "./workersAi.js";
 
@@ -29,30 +31,26 @@ function workersOptions(choice, base) {
 export async function resolveNewsModel(env, base) {
   const { newsModel } = await loadAiSettings(env);
   const first = newsModelChoiceById(newsModel) || newsModelChoiceById(DEFAULT_NEWS_MODEL_CHOICE);
-  const key = env?.[GEMINI_API_KEY_SECRET];
+  const keys = { gemini: env?.[GEMINI_API_KEY_SECRET], claude: env?.[ANTHROPIC_API_KEY_SECRET] };
+  /** The prompt as one system text and one user text (Gemini and Claude take no message list here) */
+  const asText = (messages) => ({
+    systemPrompt: messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n"),
+    userText: messages.filter((m) => m.role !== "system").map((m) => m.content).join("\n\n"),
+  });
+  const ASK = {
+    gemini: (c) => (messages, { maxTokens, temperature = 0 }) => geminiAskText(keys.gemini, c.model, { ...asText(messages), maxTokens, temperature }),
+    // No temperature: Claude's API version rejects sampling parameters
+    claude: (c) => (messages, { maxTokens }) => claudeAskText(keys.claude, c.model, { ...asText(messages), maxTokens, effort: "low" }),
+    workers: (c) => (messages, opts) => askWorkersAi(env, { id: c.model, options: workersOptions(c, base) }, messages, opts),
+  };
   const chain = newsModelFallbackOrder(first.id)
-    .filter((c) => (c.kind === "gemini" ? Boolean(key) : hasWorkersAi(env)))
-    .map((c) => c.kind === "gemini"
-      ? {
-          id: c.model,
-          label: c.label,
-          ask: (messages, { maxTokens, temperature = 0 }) => geminiAskText(key, c.model, {
-            systemPrompt: messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n"),
-            userText: messages.filter((m) => m.role !== "system").map((m) => m.content).join("\n\n"),
-            maxTokens,
-            temperature,
-          }),
-        }
-      : {
-          id: c.model,
-          label: c.label,
-          ask: (messages, opts) => askWorkersAi(env, { id: c.model, options: workersOptions(c, base) }, messages, opts),
-        });
+    .filter((c) => (c.kind === "workers" ? hasWorkersAi(env) : Boolean(keys[c.kind])))
+    .map((c) => ({ id: c.model, label: c.label, kind: c.kind, ask: ASK[c.kind](c) }));
   let used = chain[0]?.id || first.model || first.id;
   return {
     id: chain[0]?.id || first.model || first.id,
     label: chain[0]?.label || first.label,
-    kind: first.kind,
+    kind: chain[0]?.kind || first.kind,
     available: chain.length > 0,
     /** The model that answered last (the chosen one unless it failed) */
     used: () => used,

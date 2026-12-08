@@ -2,13 +2,14 @@
  * smsVoice.service.js — Turn a voice note about a bank SMS into an expense's title and category
  *
  * The clip goes to Gemini (or, for an admin comparing engines, to a Cloudflare Workers AI speech model
- * whose text a GLM model reads: config/voiceEngines.js) together with the names of the user's own expense categories (sent by
+ * whose text a GLM or Claude model reads: config/voiceEngines.js) together with the names of the user's own expense categories (sent by
  * the app with the clip, since they are encrypted on the server). Privacy: the audio and what is
  * said are never stored (database or logs); logs keep the model, duration, clip size and outcome.
  */
 
-import { SMS_VOICE_MODELS, SMS_VOICE_TIMEOUT_MS, GEMINI_API_KEY_SECRET } from '../../config/ai.config.js';
+import { SMS_VOICE_MODELS, SMS_VOICE_TIMEOUT_MS, GEMINI_API_KEY_SECRET, ANTHROPIC_API_KEY_SECRET } from '../../config/ai.config.js';
 import { geminiDescribeAudio, toBase64, GeminiError } from './gemini.js';
+import { claudeAskText } from './claude.js';
 import { normalizeSmsVoice } from '../../domain/smsVoice.js';
 import { DEFAULT_VOICE_ENGINE, voiceEngineById } from '../../config/voiceEngines.js';
 import { loadAiSettings } from './aiSettings.service.js';
@@ -86,8 +87,40 @@ async function runGemini(env, models, request, { startTime, audioBytes, debug })
   return { answer, model: modelId };
 }
 
+/** The model that reads what was heard: the engine's Claude `reader`, else the news section's GLM */
+async function readHeard(env, engine, systemPrompt, heard) {
+  if (engine.reader) {
+    const answer = await claudeAskText(env[ANTHROPIC_API_KEY_SECRET], engine.reader, {
+      systemPrompt,
+      userText: heardMessage(heard),
+      maxTokens: 2000,
+      effort: 'low',
+      timeoutMs: SMS_VOICE_TIMEOUT_MS,
+    });
+    return { answer, model: engine.reader };
+  }
+  const model = { id: NEWS_AI_MODEL.id, options: { response_format: { type: 'json_object' }, reasoning_effort: 'low' } };
+  const answer = await askWorkersAi(env, model, [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: heardMessage(heard) },
+  // GLM always reasons first (see NEWS_AI_MODEL; the id is the catalog's current one): the reasoning's tokens come on top of the answer's, or the
+  // limit runs out before any answer is written
+  ], { maxTokens: 2000 + NEWS_AI_MODEL.reasoningTokens, temperature: 0 });
+  return { answer, model: NEWS_AI_MODEL.id };
+}
+
+/** Refuse (503) a Claude-reading engine when the Anthropic key isn't set; admins are told which secret */
+function assertReaderReady(env, engine, { isAdmin = false } = {}) {
+  if (!engine.reader || env?.[ANTHROPIC_API_KEY_SECRET]) return;
+  throw new AppError(
+    isAdmin ? `کلید ${ANTHROPIC_API_KEY_SECRET} برای این موتور صدا تنظیم نشده است.` : 'ثبت با صدا فعلاً در دسترس نیست.',
+    503,
+    'VOICE_NOT_CONFIGURED',
+  );
+}
+
 /**
- * Cloudflare: a speech model writes what was said, then GLM reads that text.
+ * Cloudflare: a speech model writes what was said, then GLM (or the engine's Claude reader) reads that text.
  */
 async function runWorkers(env, engine, { audioBuffer, systemPrompt }, { debug }) {
   if (!hasWorkersAi(env)) throw new AppError('Workers AI در این محیط تنظیم نشده است.', 503, 'VOICE_NOT_CONFIGURED');
@@ -97,14 +130,8 @@ async function runWorkers(env, engine, { audioBuffer, systemPrompt }, { debug })
     const stt = await env.AI.run(engine.stt, { audio, ...(engine.language ? { language: engine.language } : {}), ...(engine.task ? { task: engine.task } : {}) });
     const heard = String(stt?.text ?? '').trim();
     if (!heard) return { answer: null, heard: '', model: engine.stt };
-    const model = { id: NEWS_AI_MODEL.id, options: { response_format: { type: 'json_object' }, reasoning_effort: 'low' } };
-    const answer = await askWorkersAi(env, model, [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: heardMessage(heard) },
-    // GLM always reasons first (see NEWS_AI_MODEL; the id is the catalog's current one): the reasoning's tokens come on top of the answer's, or the
-    // limit runs out before any answer is written
-    ], { maxTokens: 2000 + NEWS_AI_MODEL.reasoningTokens, temperature: 0 });
-    return { answer, heard, model: `${engine.stt} + ${NEWS_AI_MODEL.id}` };
+    const read = await readHeard(env, engine, systemPrompt, heard);
+    return { answer: read.answer, heard, model: `${engine.stt} + ${read.model}` };
   } catch (err) {
     if (err instanceof AppError) throw err;
     logger.error('[SmsVoice] Workers AI failed:', { engine: engine.id, error: err?.message });
@@ -123,6 +150,7 @@ export async function listenToVoice(env, { audioBuffer, mimeType, systemPrompt, 
   const chosen = voiceEngineById((await loadAiSettings(env)).voiceEngine) || voiceEngineById(DEFAULT_VOICE_ENGINE);
   if (chosen.kind === 'workers') {
     if (!hasWorkersAi(env)) throw new AppError('Workers AI در این محیط تنظیم نشده است.', 503, 'VOICE_NOT_CONFIGURED');
+    assertReaderReady(env, chosen, { isAdmin: debug });
   } else {
     assertSmsVoiceReady(env, { isAdmin: debug });
   }
