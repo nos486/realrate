@@ -109,6 +109,21 @@ Without the key, the scan tells users it is "not available for now" and tells th
 **Usage limit:** each user has 10 scans a day and the admin is unlimited (`api/src/config/usageLimits.js`; see
 "Usage Limits" in [ARCHITECTURE.md](../ARCHITECTURE.md)).
 
+## Anthropic Claude (news model and voice engines)
+
+The news section (screening, translating and summarizing posts, the daily analysis) runs on **Claude Haiku 5.5** by default, and the
+admin can pick Claude Sonnet 5.5 or Opus 5.5 instead, or a Whisper + Claude voice engine, in "Site settings → AI models"
+(`api/src/config/claudeModels.js`). Store the Anthropic API key (from the [Claude Console](https://platform.claude.com)) as a secret;
+it is never written in the code or the database:
+
+```bash
+cd api
+npx wrangler secret put ANTHROPIC_API_KEY
+```
+
+Without the key the Claude models are skipped: the news section uses the next model in its fallback order (Workers AI, then Gemini)
+and a Whisper + Claude voice engine tells the admin the secret's name. Sonnet and Opus never run as a fallback, only when chosen.
+
 ## Deployment
 
 A merge into `main` deploys everything automatically, and every PR gets a preview:

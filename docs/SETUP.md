@@ -105,6 +105,21 @@ npx wrangler secret put GEMINI_API_KEY
 **محدودیت استفاده:** هر کاربر روزانه ۱۰ اسکن دارد و مدیر بی‌محدودیت است (`api/src/config/usageLimits.js`؛ بخش
 «محدودیت استفاده» در `docs/ARCHITECTURE.md`).
 
+## مدل‌های Claude (اخبار و موتور صدا)
+
+بخش اخبار (فیلتر، ترجمه و خلاصه‌ی خبرها و تحلیل روزانه) به‌طور پیش‌فرض با **Claude Haiku 5.5** کار می‌کند و مدیر می‌تواند در
+«تنظیمات سایت ← مدل‌های هوش مصنوعی» Claude Sonnet 5.5 یا Opus 5.5، یا موتور صدای Whisper + Claude را انتخاب کند
+(`api/src/config/claudeModels.js`). کلید API آنتروپیک را (از [Claude Console](https://platform.claude.com)) به‌صورت secret ثبت کنید؛
+کلید در کد یا پایگاه داده نوشته نمی‌شود:
+
+```bash
+cd api
+npx wrangler secret put ANTHROPIC_API_KEY
+```
+
+بدون این کلید مدل‌های Claude کنار گذاشته می‌شوند: اخبار با مدل بعدی فهرست جایگزین (Workers AI و بعد Gemini) کار می‌کند و موتور صدای
+Whisper + Claude نام secret را به مدیر می‌گوید. Sonnet و Opus هیچ‌وقت جایگزین نمی‌شوند، فقط وقتی انتخاب شوند.
+
 ## اعلان‌های مرورگر (Web Push با VAPID)
 
 برای ارسال اعلان‌های مرورگر (وب‌سایت، دسکتاپ و PWA آیفون)، سرور از استاندارد VAPID (RFC 8292) و رمزنگاری وب‌پوش (RFC 8291) استفاده می‌کند. جفت‌کلید VAPID را یک‌بار بسازید و به‌صورت secret در ورکر ذخیره کنید:

@@ -30,3 +30,9 @@ export const SMS_VOICE_MODELS = [
 ];
 
 export const SMS_VOICE_TIMEOUT_MS = 15000;
+
+/**
+ * Anthropic Claude, called with the key in the ANTHROPIC_API_KEY Worker secret
+ * (`npx wrangler secret put ANTHROPIC_API_KEY`); its models are in config/claudeModels.js.
+ */
+export const ANTHROPIC_API_KEY_SECRET = "ANTHROPIC_API_KEY";

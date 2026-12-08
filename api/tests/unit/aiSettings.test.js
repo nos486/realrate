@@ -24,8 +24,8 @@ const messages = [{ role: 'system', content: 'sys' }, { role: 'user', content: '
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AI settings', () => {
-  it('defaults to automatic voice and GLM news', async () => {
-    expect(await loadAiSettings(makeEnv())).toEqual({ voiceEngine: 'auto', newsModel: 'glm-5.3', newsDailyCalls: 600 });
+  it('defaults to automatic voice and Claude Haiku news', async () => {
+    expect(await loadAiSettings(makeEnv())).toEqual({ voiceEngine: 'auto', newsModel: 'claude-haiku-5-5', newsDailyCalls: 600 });
   });
 
   it('saves only the fields given and refuses unknown ids', async () => {
@@ -49,7 +49,7 @@ describe('the news daily limit', () => {
 });
 
 describe('the news model', () => {
-  it('asks Workers AI by default', async () => {
+  it('asks Workers AI by default when the Anthropic key is not set', async () => {
     const env = makeEnv();
     const model = await resolveNewsModel(env, NEWS_AI_MODEL);
     expect(model).toMatchObject({ kind: 'workers', available: true });
@@ -59,6 +59,7 @@ describe('the news model', () => {
 
   it('falls back to the next model when the chosen one is retired', async () => {
     const env = makeEnv();
+    await saveAiSettings(env, { newsModel: 'glm-5.3' });
     env.AI.run = vi.fn(async (id) => {
       if (id === '@cf/zai-org/glm-5.3') throw new Error('5028: deprecated');
       return { response: 'gemma' };
@@ -95,13 +96,42 @@ describe('the news model', () => {
     expect(model.id).toBe('@cf/google/gemma-4-26b-a4b-it');
   });
 
-  it('tries the others cheapest first, the unpriced (Gemini) ones last', () => {
+  it('tries the others cheapest first, the unpriced (Gemini) ones last, never the costly Claude models', () => {
     expect(newsModelFallbackOrder('glm-5.3').map((c) => c.id)).toEqual([
-      'glm-5.3', 'gemma-4-26b', 'deepseek-v4.1-flash', 'qwen3.8-27b', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash',
+      'glm-5.3', 'gemma-4-26b', 'claude-haiku-5-5', 'deepseek-v4.1-flash', 'qwen3.8-27b', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash',
     ]);
     expect(newsModelFallbackOrder('gemini-3.6-flash')[1].id).toBe('gemma-4-26b');
+    // Sonnet and Opus run only when chosen
+    expect(newsModelFallbackOrder('claude-opus-5-5').map((c) => c.id).filter((id) => id.startsWith('claude-'))).toEqual(['claude-opus-5-5', 'claude-haiku-5-5']);
     // An unknown id starts with the default
-    expect(newsModelFallbackOrder('gone')[0].id).toBe('glm-5.3');
+    expect(newsModelFallbackOrder('gone')[0].id).toBe('claude-haiku-5-5');
+  });
+
+  it('asks Claude Haiku by default with the key, at low effort and without temperature', async () => {
+    const env = { ...makeEnv(), ANTHROPIC_API_KEY: 'akey' };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
+      content: [{ type: 'text', text: '[1]' }], usage: { input_tokens: 1, output_tokens: 1 },
+    }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const model = await resolveNewsModel(env, NEWS_AI_MODEL);
+    expect(model).toMatchObject({ kind: 'claude', id: 'claude-haiku-5-5', available: true });
+    expect(await model.ask(messages, { maxTokens: 500, temperature: 0 })).toBe('[1]');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe('https://api.anthropic.com/v1/messages');
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: 500, system: 'sys', messages: [{ role: 'user', content: 'usr' }], output_config: { effort: 'low' } });
+    expect(body.temperature).toBeUndefined();
+    expect(env.AI.run).not.toHaveBeenCalled();
+  });
+
+  it('falls back from Claude to the next model when Anthropic is overloaded', async () => {
+    const env = { ...makeEnv(), ANTHROPIC_API_KEY: 'akey' };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }), { status: 529, headers: { 'content-type': 'application/json' } })));
+    env.AI.run = vi.fn(async () => ({ response: 'gemma' }));
+    const model = await resolveNewsModel(env, NEWS_AI_MODEL);
+    expect(await model.ask(messages, { maxTokens: 100 })).toBe('gemma');
+    expect(model.used()).toBe('@cf/google/gemma-4-26b-a4b-it');
   });
 
   it('asks DeepSeek V4.1 Flash with the feature\'s reasoning effort', async () => {
@@ -136,6 +166,8 @@ describe('/api/admin/ai-settings', () => {
     const got = await (await handleAdminGetAiSettings(new Request('https://x/api/admin/ai-settings'), env)).json();
     expect(got.newsModel).toBe('gemini-3.6-flash');
     expect(got.voiceEngines.length).toBeGreaterThan(1);
-    expect(got.newsModels[0].id).toBe('glm-5.3');
+    expect(got.newsModels[0].id).toBe('claude-haiku-5-5');
+    expect(got.newsModels.map((m) => m.id)).toEqual(expect.arrayContaining(['claude-sonnet-5-5', 'claude-opus-5-5']));
+    expect(got.voiceEngines.map((e) => e.id)).toContain('cf-whisper-turbo-claude-haiku-5-5');
   });
 });

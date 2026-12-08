@@ -294,6 +294,8 @@ describe('runNewsPolling', () => {
     db = sqliteD1();
     env = { DB: db };
     pages = {};
+    // These tests run on Workers AI's GLM (the default, Claude Haiku, needs its key)
+    await saveAiSettings(env, { newsModel: 'glm-5.3' });
     await saveNewsChannels(env, ['@chan_one', 'chan_two']);
     // The international feeds have tests of their own (below)
     await saveNewsFeeds(env, []);

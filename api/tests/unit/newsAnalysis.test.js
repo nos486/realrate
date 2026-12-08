@@ -21,6 +21,7 @@ import { resetD1SchemaCache } from '../../src/repositories/d1Schema.js';
 import { NEWS_ANALYSIS } from '../../src/config/news.config.js';
 import { handleGetNewsToday, handleGetNews } from '../../src/handlers/newsRoutes.js';
 import { sqliteD1 } from '../helpers/sqliteD1.js';
+import { saveAiSettings } from '../../src/services/ai/aiSettings.service.js';
 
 const NOW = Date.parse('2026-10-05T10:00:00Z'); // 13:30 in Tehran
 const ANSWER = JSON.stringify({
@@ -84,9 +85,11 @@ describe('maybeUpdateNewsAnalysis', () => {
     text: '', category: 'currency', importance, publishedAt: NOW - minutesAgo * 60000,
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     resetD1SchemaCache();
     env = { DB: sqliteD1(), AI: { run: vi.fn(async () => ({ response: ANSWER })) } };
+    // These tests run on Workers AI's GLM (the default, Claude Haiku, needs its key)
+    await saveAiSettings(env, { newsModel: 'glm-5.3' });
   });
 
   it("waits for the day's first news, then writes it once until more news comes and the interval passes", async () => {

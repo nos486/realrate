@@ -185,6 +185,35 @@ describe('voice engines (the admin picks one in the settings)', () => {
     expect(Array.isArray(ai.mock.calls[0][1].audio)).toBe(true);
   });
 
+  it('runs a Cloudflare speech model then the chosen Claude model on the transcript', async () => {
+    getAuthenticatedUser.mockResolvedValue(ADMIN);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
+      content: [{ type: 'text', text: '```json\n{"understood":true,"title":"هزینه تیپاکس","category":"c_ship1234"}\n```' }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const ai = vi.fn().mockResolvedValueOnce({ text: 'هزینه تیپاکس' });
+    const env = await makeEnv(ai, 'cf-whisper-turbo-claude-haiku-5-5');
+    env.ANTHROPIC_API_KEY = 'akey';
+    const body = await (await handleSmsVoiceRoute(voiceRequest(), env)).json();
+    expect(body).toMatchObject({ title: 'هزینه تیپاکس', category: 'c_ship1234', engine: 'cf-whisper-turbo-claude-haiku-5-5' });
+    expect(ai).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sent.model).toBe('claude-haiku-5-5');
+    expect(sent.messages[0].content).toContain('هزینه تیپاکس');
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a Claude engine without the Anthropic key, naming the secret to the admin', async () => {
+    getAuthenticatedUser.mockResolvedValue(ADMIN);
+    const ai = vi.fn();
+    const res = await handleSmsVoiceRoute(voiceRequest(), await makeEnv(ai, 'cf-whisper-turbo-claude-sonnet-5-5')).catch((err) => err);
+    const status = res instanceof Response ? res.status : res.statusCode ?? res.status;
+    expect(status).toBe(503);
+    expect(ai).not.toHaveBeenCalled();
+  });
+
   it('runs only the chosen Gemini model', async () => {
     getAuthenticatedUser.mockResolvedValue(ADMIN);
     const fetchMock = vi.fn(async () => geminiReply({ understood: true, title: 'x', category: 'food' }));
