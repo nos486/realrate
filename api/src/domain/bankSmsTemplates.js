@@ -121,10 +121,12 @@ export const BANK_SMS_TEMPLATES = [
         // -80,000
         // 06/16_19:45
         // مانده: 31,516,369
+        // (an account with a credit line adds the credit used and the credit left, in rials:
+        // «میزان اعتبار مصرف شده: 580,000 ریال» and «میزان اعتبار قابل استفاده: 216,707,340 ریال»)
         id: 'pasargad-balance',
         unit: 'rial',
         direction: 'sign',
-        pattern: re(String.raw`^(?<account>\d[\d.*]{4,30})\n(?<amount>${P.amount})\n(?<date>${P.date})_(?<time>${P.time})\nمانده\s?:\s?(?<balance>${P.balance})$`), // i18n-ignore
+        pattern: re(String.raw`^(?<account>\d[\d.*]{4,30})\n(?<amount>${P.amount})\n(?<date>${P.date})_(?<time>${P.time})\nمانده\s?:\s?(?<balance>${P.balance})(?:\nمیزان اعتبار\s?مصرف شده\s?:\s?${P.balance}\s?ریال)?(?:\nمیزان اعتبار\s?قابل استفاده\s?:\s?${P.balance}\s?ریال)?$`), // i18n-ignore
       },
     ],
   },
