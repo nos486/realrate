@@ -99,6 +99,26 @@ const SAMPLES = [
     text: '232.800.1442198.1\n-80,000\n06/16_19:45\nمانده: 31,516,369',
     expect: { templateId: 'pasargad-balance', direction: 'debit', amount: 8000, balance: 3151636.9, accountLast4: '1981', date: '2026-09-07', time: '19:45' },
   },
+  // An account with a credit line: the credit used and the credit left follow the balance
+  {
+    bank: 'pasargad',
+    options: { today: new Date(2026, 11, 9) },
+    text: '777.888.17731709.1\n-580,000\n09/09_11:43\nمانده: 0\nمیزان اعتبار  مصرف شده: 580,000 ریال \nمیزان اعتبار  قابل استفاده: 216,707,340 ریال',
+    expect: { templateId: 'pasargad-balance', direction: 'debit', amount: 58000, balance: 0, accountLast4: '7091', date: '2026-11-30', time: '11:43' },
+  },
+  {
+    bank: 'pasargad',
+    options: { today: new Date(2026, 11, 9) },
+    text: '777.888.17731709.1\n-52,000,000\n09/07_16:05\nمانده: 457,191\nمیزان اعتبار  مصرف شده: 52,000,000 ریال \nمیزان اعتبار  قابل استفاده: 222,290,000 ریال',
+    expect: { templateId: 'pasargad-balance', direction: 'debit', amount: 5200000, balance: 45719.1, date: '2026-11-28', time: '16:05' },
+  },
+  {
+    // A deposit to the same account: no credit lines
+    bank: 'pasargad',
+    options: { today: new Date(2026, 11, 9) },
+    text: '777.888.17731709.1\n+7,340\n09/09_13:53\nمانده: 7,340',
+    expect: { templateId: 'pasargad-balance', direction: 'credit', amount: 734, balance: 734, date: '2026-11-30', time: '13:53' },
+  },
   {
     bank: 'shahr',
     // Arabic «ي» as delivered, seconds after the time
