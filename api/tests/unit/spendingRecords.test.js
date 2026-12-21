@@ -73,6 +73,39 @@ describe('subscriptions', () => {
   });
 });
 
+describe('a subscription cancelled on a renewal day', () => {
+  // Monthly from 1405/07/30; today's renewal (1405/09/30) was recorded, then it was cancelled today
+  const sub = {
+    id: 'sub_c', name: 'Claude Pro', amount: 25, currency: 'USD', cycleMonths: 1, startDate: '2026-10-22',
+    autoRenew: true, status: 'cancelled', cancelledOn: '2026-12-21', accountId: 'acc_1', lastPaidOn: '2026-12-21',
+  };
+  const saveSubscription = vi.fn(async (input, existing) => ({ ...existing, ...input }));
+
+  it('removes the payments it recorded from that day on, and keeps the earlier ones and the user\'s', async () => {
+    m.dayExpenses = [
+      { id: 'exp_s1', date: '2026-11-21', subscriptionId: 'sub_c', recordedBy: 'subscription' },
+      { id: 'exp_s2', date: '2026-12-21', subscriptionId: 'sub_c', recordedBy: 'subscription' },
+      { id: 'exp_u1', date: '2026-12-21', subscriptionId: 'sub_c' },
+      { id: 'exp_other', date: '2026-12-21', subscriptionId: 'sub_x', recordedBy: 'subscription' },
+    ];
+    const saved = await recordSubscriptionPayments(sub, '2026-12-21', { saveSubscription });
+    expect(m.deleted).toEqual(['exp_s2']);
+    expect(m.saveExpense).not.toHaveBeenCalled();
+    expect(saveSubscription).toHaveBeenCalledWith({ lastPaidOn: '2026-11-21' }, sub);
+    expect(saved.lastPaidOn).toBe('2026-11-21');
+  });
+
+  it('does nothing once its last payment is before the day it was cancelled', async () => {
+    expect(await recordSubscriptionPayments({ ...sub, lastPaidOn: '2026-11-21' }, '2026-12-21', { saveSubscription })).toBeNull();
+    expect(m.deleted).toEqual([]);
+  });
+
+  it('records the renewal again when reactivated', async () => {
+    await recordSubscriptionPayments({ ...sub, status: 'active', cancelledOn: '', lastPaidOn: '2026-11-21' }, '2026-12-21', { saveSubscription });
+    expect([...m.saved.values()].map((e) => e.date)).toEqual(['2026-12-21']);
+  });
+});
+
 describe('a subscription payment already recorded under another day', () => {
   // Yearly, its start date moved from 1405/07/28 to 1405/07/27 after the first payment was recorded
   const sub = {

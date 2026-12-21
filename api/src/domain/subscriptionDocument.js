@@ -250,6 +250,18 @@ export function duePayments(sub, today) {
   return out;
 }
 
+/**
+ * Whether a cancelled subscription still has payments recorded on or after the day it was
+ * cancelled: cancelling on (or before) a renewal's day means that renewal was never charged —
+ * e.g. today's renewal was recorded when the list was read, then the user cancelled it
+ * (spendingRecords.js dropPaymentsAfterCancel removes them)
+ * @param {object} sub
+ * @returns {boolean}
+ */
+export function hasPaymentsAfterCancel(sub) {
+  return sub?.status === 'cancelled' && isDay(sub.cancelledOn) && isDay(sub.lastPaidOn) && sub.lastPaidOn >= sub.cancelledOn;
+}
+
 /** Days apart within which two recorded payments of the same renewal are one payment twice */
 const SAME_PAYMENT_DAYS = 15;
 

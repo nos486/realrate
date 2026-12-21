@@ -97,7 +97,7 @@ export default {
   // page
   'اشتراک‌ها': 'Subscriptions',
   'هزینه‌ی ماهانه و یادآوری قبل از هر تمدید': 'Monthly cost and a reminder before each renewal',
-  '«{name}» لغو شود؟ دیگر تمدیدی برایش حساب و یادآوری نمی‌شود؛ اگر تا پایان دوره فعال است، به‌جای لغو «پایان» را در ویرایش بگذارید.': 'Cancel "{name}"? No more renewals will be counted or reminded for it. If it stays active until the end of the period, set an "End" date when editing instead of cancelling.',
+  '«{name}» لغو شود؟ دیگر تمدیدی برایش حساب و یادآوری نمی‌شود و پرداختی که از امروز برایش ثبت شده از هزینه‌ها برداشته می‌شود؛ اگر تا پایان دوره فعال است، به‌جای لغو «پایان» را در ویرایش بگذارید.': 'Cancel "{name}"? No more renewals will be counted or reminded for it, and a payment recorded for it from today on is removed from the expenses. If it stays active until the end of the period, set an "End" date when editing instead of cancelling.',
   '«{name}» حذف شود؟ پرداخت‌هایی که برایش ثبت کرده‌اید در هزینه‌ها می‌مانند.': 'Delete "{name}"? The payments you recorded for it stay in Expenses.',
   'حذف اشتراک ممکن نشد.': "Couldn't delete the subscription.",
   'پرداخت ثبت شد و اعتبار اشتراک یک دوره تمدید شد.': 'Payment recorded and the subscription was extended by one period.',
