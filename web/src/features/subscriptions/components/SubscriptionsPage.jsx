@@ -107,7 +107,7 @@ export default function SubscriptionsPage() {
     if (status === 'cancelled') {
       const ok = await confirm({
         title: t('لغو اشتراک'),
-        message: t('«{name}» لغو شود؟ دیگر تمدیدی برایش حساب و یادآوری نمی‌شود؛ اگر تا پایان دوره فعال است، به‌جای لغو «پایان» را در ویرایش بگذارید.', { name: sub.name }),
+        message: t('«{name}» لغو شود؟ دیگر تمدیدی برایش حساب و یادآوری نمی‌شود و پرداختی که از امروز برایش ثبت شده از هزینه‌ها برداشته می‌شود؛ اگر تا پایان دوره فعال است، به‌جای لغو «پایان» را در ویرایش بگذارید.', { name: sub.name }),
         confirmLabel: t('لغو اشتراک'),
         danger: true,
       });

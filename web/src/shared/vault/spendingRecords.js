@@ -8,7 +8,8 @@
  *   comes («اینترنت و اشتراک‌ها», in its currency, from its account, naming it). A payment some
  *   expense naming it already pays (paysPayment: recorded under another day, before its start
  *   date was edited) is not recorded again; an edit moves its payments with it
- *   (followSubscriptionEdit)
+ *   (followSubscriptionEdit). Cancelled on a renewal's day (or before it), the payments it recorded
+ *   from that day on go (dropPaymentsAfterCancel)
  * - A loan installment marked paid on the loans page (and the earlier ones paid with it), and an
  *   extra payment («پرداخت قسط», naming the installment); marking it unpaid removes its expense
  * - A cleared cheque: its expense (issued) or income (received) — recordLinks.js settleCheque
@@ -27,7 +28,8 @@
 
 import { intlLocale, t } from '../../utils/i18n.js';
 import {
-  SUBSCRIPTION_EXPENSE_CATEGORY, duePayments, paysPayment, paymentSearchRange, rescheduledDay,
+  SUBSCRIPTION_EXPENSE_CATEGORY, duePayments, hasPaymentsAfterCancel, paysPayment, paymentSearchRange, renewalPaidBy,
+  rescheduledDay,
 } from '../../utils/subscriptionDocument.js';
 import { sameLinkValue } from '../../utils/categoryLinks.js';
 import { BASE_CURRENCY, normalizeCurrency } from '../../utils/currencies.js';
@@ -130,6 +132,7 @@ async function subscriptionExpenses(subId, range = {}) {
  * @returns {Promise<object|null>} the subscription saved with its new `lastPaidOn`, or null
  */
 export async function recordSubscriptionPayments(sub, today, { saveSubscription }) {
+  if (hasPaymentsAfterCancel(sub)) return dropPaymentsAfterCancel(sub, { saveSubscription });
   const days = duePayments(sub, today);
   if (days.length === 0) return null;
   const recorded = await subscriptionExpenses(sub.id, paymentSearchRange(sub, days));
@@ -146,6 +149,28 @@ export async function recordSubscriptionPayments(sub, today, { saveSubscription 
     }, { owner: 'subscription' });
   }
   return saveSubscription({ lastPaidOn: days[days.length - 1] }, sub);
+}
+
+/**
+ * A subscription cancelled on (or before) a renewal's day: that renewal was never charged, so the
+ * payments it recorded by itself from the day it was cancelled on go — the user's own payments
+ * naming it stay. Its `lastPaidOn` falls back to the latest payment left before that day, so
+ * reactivating it records the renewal again when it is due.
+ * @param {object} sub a cancelled subscription (hasPaymentsAfterCancel)
+ * @param {{ saveSubscription: (input: object, existing: object) => Promise<object> }} subscriptions
+ * @returns {Promise<object>} the subscription saved with its new `lastPaidOn`
+ */
+export async function dropPaymentsAfterCancel(sub, { saveSubscription }) {
+  const { deleteExpense } = await store();
+  const payments = await subscriptionExpenses(sub.id, { from: sub.startDate });
+  for (const e of payments) {
+    if (e.date >= sub.cancelledOn && recordOwnerOf(e) === 'subscription') {
+      await deleteExpense(e.id, e, { syncLinks: false, asOwner: true });
+    }
+  }
+  const before = payments.filter((e) => e.date < sub.cancelledOn).reduce((last, e) => (e.date > last ? e.date : last), '');
+  const lastPaidOn = before && sub.autoRenew ? renewalPaidBy(sub, before) : before;
+  return saveSubscription({ lastPaidOn: lastPaidOn < sub.cancelledOn ? lastPaidOn : before }, sub);
 }
 
 /**
