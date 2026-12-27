@@ -10,6 +10,7 @@
  * The frontend (React + Vite) is hosted separately on Cloudflare Pages.
  */
 
+import { handlePartnerGetNews, handlePartnerGetNewsToday } from "./handlers/partnerNewsRoutes.js";
 import { handleAdminGetAiSettings, handleAdminSaveAiSettings, handleAdminCheckClaude } from "./handlers/aiSettingsRoutes.js";
 import { getCorsHeaders, isOriginAllowed, PREFLIGHT_MAX_AGE_SEC, withServerTiming } from "./lib/helpers.js";
 import { validateEnv } from "./config/env.js";
@@ -408,6 +409,8 @@ async function handleRequest(request, env, ctx) {
   // ── News (public: market news picked from Telegram channels) ────────────
   if (normalizedPath === "/api/news" && request.method === "GET") return wrap(handleGetNews)(request, env);
   if (normalizedPath === "/api/news/today" && request.method === "GET") return wrap(handleGetNewsToday)(request, env);
+  if (normalizedPath === "/api/partner/news" && request.method === "GET") return wrap(handlePartnerGetNews)(request, env);
+  if (normalizedPath === "/api/partner/news/today" && request.method === "GET") return wrap(handlePartnerGetNewsToday)(request, env);
 
   // ── Portfolio API Routes ────────────────────────────────────────────────
   if (normalizedPath === "/api/portfolio/shared")                              return wrap(handleGetSharedPortfolio)(request, env);
