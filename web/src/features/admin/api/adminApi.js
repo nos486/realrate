@@ -270,3 +270,18 @@ export async function saveAiSettings(patch) {
 export async function checkClaude() {
   return httpClient.post('/api/admin/ai-settings/check-claude', {});
 }
+
+/** The partner API keys: `{ keys: [{ id, name, prefix, scope, createdAt, lastUsedAt, revokedAt }], max }`; never a key */
+export async function getApiKeys() {
+  return httpClient.get('/api/admin/api-keys');
+}
+
+/** Make a key; the answer holds the key itself once: `{ key, item }` */
+export async function createApiKey(name) {
+  return httpClient.post('/api/admin/api-keys', { name });
+}
+
+/** Stop a key for good */
+export async function revokeApiKey(id) {
+  return httpClient.post(`/api/admin/api-keys/${encodeURIComponent(id)}/revoke`, {});
+}

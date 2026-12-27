@@ -1,7 +1,7 @@
 /**
  * partnerNewsRoutes.js — The news for another service's server (server-to-server, read-only)
  *
- * Endpoints (the `PARTNER_API_KEY` secret as `Authorization: Bearer <key>`; no user session, no Pro feature):
+ * Endpoints (a key from the admin panel's «کلیدهای API» as `Authorization: Bearer <key>`; no user session, no Pro feature):
  *   GET /api/v1/partner/news        — Published news, newest first (?limit, ?before, ?category, ?important=1, ?source=world|telegram)
  *   GET /api/v1/partner/news/today  — The analyst's card and today's most important news
  *
@@ -10,9 +10,8 @@
  * image, and no link out to Telegram.
  */
 
-import { AppError } from "../lib/AppError.js";
 import { jsonResponse } from "../lib/helpers.js";
-import { timingSafeEqual } from "../lib/security.js";
+import { verifyApiKey } from "../services/partnerKeys.service.js";
 import { edgeCachedJson } from "../lib/edgeCache.js";
 import { dbListNews, dbTopNewsSince } from "../repositories/news.repository.js";
 import { getNewsAnalysis } from "../services/news/newsAnalysis.service.js";
@@ -23,19 +22,14 @@ const MAX_PAGE = 50;
 const TODAY_TOP = 6;
 const CACHE_SEC = 30;
 
-/** The shortest key accepted, so an unset or trivial secret never opens the route */
-const MIN_KEY_LENGTH = 24;
-
 /**
- * Refuse a request that doesn't carry the partner key
+ * Refuse a request that doesn't carry a live partner key made in the admin panel
  * @param {Request} request
  * @param {object} env
  */
-export function requirePartnerKey(request, env) {
-  const key = String(env?.PARTNER_API_KEY || "");
-  if (key.length < MIN_KEY_LENGTH) throw AppError.forbidden("دسترسی شریک پیکربندی نشده است.", "PARTNER_NOT_CONFIGURED");
+export async function requirePartnerKey(request, env) {
   const match = /^Bearer (.+)$/.exec(request.headers.get("Authorization") || "");
-  if (!match || !timingSafeEqual(match[1], key)) throw AppError.unauthorized("کلید نامعتبر است.", "INVALID_PARTNER_KEY");
+  await verifyApiKey(env, match ? match[1].trim() : "", "news");
 }
 
 /** What the partner may show of a news item */
@@ -55,7 +49,7 @@ export function toPartnerItem(n) {
 }
 
 export async function handlePartnerGetNews(request, env) {
-  requirePartnerKey(request, env);
+  await requirePartnerKey(request, env);
   const params = new URL(request.url).searchParams;
   const limit = Math.min(MAX_PAGE, Math.max(1, parseInt(params.get("limit") || "20", 10) || 20));
   const before = Math.max(0, parseInt(params.get("before") || "0", 10) || 0);
@@ -73,7 +67,7 @@ export async function handlePartnerGetNews(request, env) {
 }
 
 export async function handlePartnerGetNewsToday(request, env) {
-  requirePartnerKey(request, env);
+  await requirePartnerKey(request, env);
   const body = await edgeCachedJson("https://news.cache/partner-today", CACHE_SEC, async () => {
     const now = Date.now();
     const [today, analysis] = await Promise.all([dbTopNewsSince(env, tehranDayStart(now), TODAY_TOP), getNewsAnalysis(env)]);
