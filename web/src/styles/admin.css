@@ -1715,3 +1715,27 @@
   font-weight: 700;
   color: var(--text-primary);
 }
+
+/* The partner API keys page: the name field with its button, a key shown once, a muted prefix */
+.admin-inline-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.admin-inline-form > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.admin-secret {
+  display: block;
+  margin: 8px 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+}
+.admin-muted {
+  color: var(--text-muted);
+  font-weight: 400;
+}

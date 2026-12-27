@@ -34,6 +34,7 @@ const PriceHistoryAdmin = lazy(() => import('../features/admin/components/PriceH
 const AdminGroupsPage = lazy(() => import('../features/admin/components/AdminGroupsPage.jsx'));
 const AdminBotPage = lazy(() => import('../features/admin/components/AdminBotPage.jsx'));
 const AdminRubikaPage = lazy(() => import('../features/admin/components/AdminRubikaPage.jsx'));
+const AdminApiKeysPage = lazy(() => import('../features/admin/components/AdminApiKeysPage.jsx'));
 const AdminNewsPage = lazy(() => import('../features/admin/components/AdminNewsPage.jsx'));
 
 function SectionLoader() {
@@ -118,6 +119,7 @@ export default function AdminApp() {
                   <Route path="news" element={<AdminNewsPage />} />
                   <Route path="bot" element={<AdminBotPage />} />
                   <Route path="rubika" element={<AdminRubikaPage />} />
+                  <Route path="api-keys" element={<AdminApiKeysPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="*" element={<Navigate to="/admin" replace />} />
                 </Routes>

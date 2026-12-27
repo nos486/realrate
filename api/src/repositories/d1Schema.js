@@ -507,6 +507,24 @@ export const APP_TABLES = [
     ],
   },
   {
+    // The keys another service's server calls the partner API with (handlers/partnerNewsRoutes.js): only the
+    // SHA-256 of a key is kept, never the key; `prefix` (its first characters) lets the admin tell keys apart.
+    name: "api_keys",
+    columns: ["id", "name", "prefix", "key_hash", "scope", "created_at", "last_used_at", "revoked_at"],
+    ddl: [
+      `CREATE TABLE IF NOT EXISTS api_keys (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        prefix TEXT NOT NULL,
+        key_hash TEXT NOT NULL UNIQUE,
+        scope TEXT NOT NULL DEFAULT 'news',
+        created_at INTEGER NOT NULL,
+        last_used_at INTEGER NOT NULL DEFAULT 0,
+        revoked_at INTEGER NOT NULL DEFAULT 0
+      )`,
+    ],
+  },
+  {
     // The one-time data changes this database has had (ONE_TIME_CLEANUPS)
     name: "app_cleanups",
     columns: ["id", "done_at"],

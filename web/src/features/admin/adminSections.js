@@ -5,7 +5,7 @@
  */
 
 import {
-  LayoutDashboard, Users, UserCog, Radio, History, Newspaper, Send, MessageCircle, Settings,
+  LayoutDashboard, Users, UserCog, Radio, History, Newspaper, Send, MessageCircle, Settings, KeyRound,
 } from 'lucide-react';
 
 /**
@@ -50,6 +50,7 @@ export const ADMIN_GROUPS = [
     key: 'system',
     label: 'سیستم',
     sections: [
+      { key: 'apikeys', path: '/admin/api-keys', label: 'کلیدهای API', icon: KeyRound, title: 'کلیدهای API', subtitle: 'کلید دسترسی سرور سرویس‌های دیگر به اخبار؛ ساخت، نام‌گذاری و ابطال' },
       { key: 'settings', path: '/admin/settings', label: 'تنظیمات سایت', icon: Settings, title: 'تنظیمات سایت', subtitle: 'حالت توسعه، اطلاعیه‌ی بالای سایت، مدل‌های هوش مصنوعی و حساب دمو' },
     ],
   },
